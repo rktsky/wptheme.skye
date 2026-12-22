@@ -71,6 +71,59 @@ persistiert sein, bevor ACF ablehnt; der Quellenvertrag führt keine gemeinsame
 Transaktion ein. Der aktuelle Prüfstand gehört in den
 [Projektlern-Nachweis](project-learnings-3.5.0.md).
 
+## Abnahme migrierter ACF-Taxonomien
+
+Vor der Migration die betroffenen Taxonomien, Terms, Objektzuordnungen und
+wertbestimmenden ACF-Felder der Quelle erfassen. Bei geänderten IDs die Zuordnung
+zwischen Quelle und Ziel anhand der Taxonomie und des Slugs bestätigen oder
+eine ausdrückliche Zuordnung festhalten. Dasselbe gilt für IDs in Feldwerten,
+etwa für Bilder oder verknüpfte Terms.
+
+- Mit `get_term()` die erwarteten `WP_Term`-Objekte in der Zieltaxonomie
+  prüfen. Namen, Slugs und bei hierarchischen Taxonomien die zugeordneten Eltern
+  vergleichen. Mit `wp_get_object_terms()` für jedes betroffene Objekt die
+  vollständige Zuordnung zur Quelle abgleichen. Eine gleiche Anzahl Terms
+  reicht dafür nicht aus.
+- Die gespeicherten Werte und ihre ACF-Feldreferenzen einzeln prüfen. Für ein
+  Feld `bild` gehören dazu der Metawert `bild` und die Referenz `_bild` auf den
+  zutreffenden Zielschlüssel `field_…`. Zusammengesetzte Felder benötigen auch
+  ihre gespeicherten Unterfelder und Referenzen. `get_term_meta()` liest die
+  Werte nativ. Mit `metadata_exists( 'term', $term_id, $meta_key )` lässt sich
+  ein fehlender Metawert von einem absichtlich gespeicherten leeren Wert
+  unterscheiden. Wenn eine Migration neue ACF-Feldwerte schreibt, übergibt sie
+  den tatsächlichen Ziel-Feldschlüssel an `update_field()`.
+- Im Ziel in einem frischen Request nochmals mit dem installierten ACF lesen.
+  `get_field()` mit dem Ziel-`WP_Term` prüft den Wert so, wie ihn der Verbraucher
+  erhält, etwa als Bilddaten statt als Anhang-ID. Bei einem ACF-Taxonomiefeld
+  sowohl dessen gespeicherten Wert als auch die nativen Objektzuordnungen prüfen.
+  «Load Terms» kann die Auswahl aus den Zuordnungen laden und einen fehlenden
+  Feldwert im Editor verdecken. Den betroffenen Termeditor öffnen und auf Stage
+  einen repräsentativen Wert speichern, neu laden und in der tatsächlichen
+  Ausgabe prüfen.
+
+Skye liest über `get( $name, $term )` oder `get( $name, 'term_' . $term_id )`
+den rohen Termmetawert. Die Projektabnahme prüft zusätzlich formatierte
+ACF-Verbraucher und die Feldreferenzen. Die Prüfungen verwenden die nativen APIs
+und halten fehlende Werte, falsche Referenzen und ungeklärte Zuordnungen je
+betroffenem Term fest.
+
+[WordPress-Term](https://developer.wordpress.org/reference/functions/get_term/) ·
+[Objektzuordnungen](https://developer.wordpress.org/reference/functions/wp_get_object_terms/) ·
+[Termmetadaten](https://developer.wordpress.org/reference/functions/get_term_meta/) ·
+[Metawert vorhanden](https://developer.wordpress.org/reference/functions/metadata_exists/) ·
+[ACF-Termfelder](https://www.advancedcustomfields.com/resources/adding-fields-taxonomy-term/) ·
+[ACF-Feldreferenzen beim Schreiben](https://www.advancedcustomfields.com/resources/update_field/) ·
+[ACF-Taxonomiefeld](https://www.advancedcustomfields.com/resources/taxonomy/)
+
+Die native Skye-Testinstallation prüft Termobjekt, Zuordnung, rohe Werte und
+Feldreferenz in einem frischen Prozess. Bei einer zusätzlichen lokalen Prüfung
+am 22.12.2026 mit WordPress 7.1.4, PHP 8.3.37 und ACF PRO 6.8.12 las ACF einen
+mit dem Ziel-Feldschlüssel gespeicherten Wert in einem neuen PHP-Prozess
+formatiert aus.
+Mit einer absichtlich veralteten Referenz scheiterte dieser Readback. Nach
+Entfernen eines gespeicherten Taxonomiefeldwerts zeigte «Load Terms» weiterhin
+die intakte Zuordnung. Der Abgleich der gespeicherten Werte erkannte die Lücke.
+
 ## Prüfprogramme
 
 ```sh

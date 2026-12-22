@@ -36,10 +36,79 @@ SKYE_WORDPRESS_CORE=/absolute/official/wordpress php tests/performance-strategie
 
 ## Native Integration pro Projekt
 
-Mit den tatsächlich eingesetzten Originalplugins zusätzlich den nativen Browserweg für ungültige und gültige Anfragen prüfen. Nur Controls innerhalb des eigentlichen `form` werden übertragen; ein Wrapper kann fremde Controls enthalten. Die native Scriptinitialisierung muss ihre ursprünglichen signierten Zustands-/Versions- und Anti-Spam-Werte erzeugen. Keine fehlenden Werte durch eine neue produktive PHP-Hash-Injektion ersetzen und keine Honeypot-/Spamprüfung für den Test lockern.
+Mit den eingesetzten Originalplugins den nativen Browserweg für ungültige und
+gültige Anfragen prüfen. Dazu die tatsächlich gesendeten Controls des Formulars
+prüfen. Der umgebende Wrapper kann auch Controls enthalten, die diesem Formular
+nicht zugeordnet sind. Die native Scriptinitialisierung muss ihre ursprünglichen
+signierten Zustands-, Versions- und Anti-Spam-Werte erzeugen. Für den Test keine
+fehlenden Werte in PHP nachbauen und keine Honeypot- oder Spamprüfung lockern.
 
-Ein PHP-Integrationstest muss explizit den ursprünglichen WEBFORM-Kontext verwenden. Ein unqualifizierter `GFAPI::submit_form()`-Aufruf kann zusätzliche WEBFORM-Anti-Spamprüfungen überspringen und belegt deshalb deren Funktion nicht. Bei privaten Tests Mail-/HTTP-Transporte bereits vor Bootstrap blockieren. Synthetische Ham-/Spam-Antworten des Transports prüfen den ursprünglichen Integrationspfad; sie beweisen keine reale Providerklassifikation. GET-Rendering kann Formular-Aufrufzähler schreiben und gehört bei transaktionalen Tests bereits innerhalb der geprüften Transaktionsgrenze.
+Für `GFAPI::submit_form()` den sechsten Parameter ausdrücklich auf
+`GFFormDisplay::SUBMISSION_INITIATED_BY_WEBFORM` setzen. Im API-Standardkontext
+können zusätzliche WEBFORM-Anti-Spamprüfungen entfallen. Jeden Fall in einem
+frischen PHP-Prozess oder einem eigenen HTTP-Request ausführen, auch wenn zwei
+Fälle dasselbe Formular verwenden. Gravity Forms kann Feldobjekte und deren
+Validierungszustand im selben Request wiederverwenden. Für ein Pflichtfeld den
+leeren und den gültigen Wert getrennt prüfen. Der erste Fall muss den Feldfehler
+liefern und ohne Eintrag bleiben. Der zweite muss die erwartete Bestätigung
+liefern. Den gespeicherten Wert in einem weiteren frischen Request über die
+native API zurücklesen.
+
+In privaten Fixtures Mail, ausgehenden HTTP-Verkehr und weitere Zielsysteme vor
+der Übermittlung absichern. Eine synthetische Spam-Entscheidung prüft den
+nativen Umgang mit dem Ergebnis. Die reale Klassifikation eines externen
+Providers braucht einen eigenen Nachweis. In Tests mit Transaktionen bereits das
+GET-Rendering zur Transaktion zählen, weil es Formular-Aufrufzähler schreiben kann.
 
 Für reale Abnahmen Fehlerzusammenfassung/Fokus, gültige Bestätigung, native AJAX-/Postback-Wege, Tastatur, schmale Ansichten, echte No-JS-Ersatzwege und alle beabsichtigten Provider prüfen. Testeinträge eindeutig kennzeichnen und wiederherstellbar entfernen. Die hier beschriebenen Quelltests behaupten keine solche Geräte-/Browserabdeckung und lösen keine produktiven Nachrichten aus.
 
-Primärquellen, gelesen am 5. November 2026: [GF-Feldmarkup](https://docs.gravityforms.com/gform_field_content/), [GF-Whole-form-Filter](https://docs.gravityforms.com/gform_get_form_filter/), [GF-Post-render-Script](https://docs.gravityforms.com/gform_post_render_script/), [expliziter WEBFORM-Kontext](https://docs.gravityforms.com/submitting-forms-with-the-gfapi/), [Core-Hookregister](https://developer.wordpress.org/reference/classes/wp_hook/), [HTML-Klassenadapter](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/add_class/).
+## Weiterverarbeitung nach der Übermittlung
+
+`gform_after_submission` läuft auch für als Spam gespeicherte Einträge. Eigene
+Handler auf die vorgesehenen Formulare begrenzen. Vor einer fachlichen Aktion
+eine gültige Eintrags-ID, die passende Formular-ID und den Status `active`
+verlangen. Wenn die eigentliche Aktion später in einem Worker läuft, den Eintrag
+unmittelbar davor über `GFAPI::get_entry()` erneut prüfen. Ein fehlender,
+gelöschter oder inzwischen inaktiver Eintrag löst keine Aktion aus.
+
+Die Folgeaktion an einen beständigen Schlüssel aus Formular, Eintrag und
+fachlicher Operation binden. Auch parallele Aufrufe müssen denselben Schlüssel
+verwenden. Die Reservierung muss atomar sein oder das Ziel muss eine native
+Idempotenzgarantie anbieten. Ein vorher gelesener Erledigt-Marker allein lässt
+gleichzeitige Doppelaktionen zu. Bei unklarem Ausgang den tatsächlichen Zustand
+der Aktion abgleichen, bevor sie erneut ausgelöst wird. Welche Folgeaktion läuft
+und wie ihr Ergebnis geprüft wird, entscheidet der jeweilige Projektadapter.
+
+Im Projekt einen nativen aktiven Eintrag und einen als Spam gespeicherten Eintrag
+über getrennte WEBFORM-Fälle erzeugen. Den Handler für denselben aktiven Eintrag
+in einem frischen Prozess erneut aufrufen und bei möglichen parallelen Aufrufen
+auch diesen Fall prüfen. Kontrollieren, dass die Aktion genau einmal eintritt.
+Spam, Papierkorb und fehlende Identitäten müssen ohne Aktion bleiben. Für die
+Prüfung ein beobachtbares lokales Ziel mit denselben Wiederholungsregeln verwenden.
+
+## Native Stichprobe mit Gravity Forms 3.3.0
+
+Am 22.12.2026 mit Skye 3.5.0 (`e791ced`), WordPress 7.2, PHP 8.3.37 und
+MariaDB 11.4.14 in einer privaten Installation geprüft. Beim Kontrollversuch
+im selben PHP-Prozess verwendete die zweite Übermittlung dieselbe Feldinstanz.
+Der gültige Wert löste dadurch nochmals den Pflichtfeldfehler aus. In getrennten
+Prozessen blieb die ungültige Übermittlung ohne Eintrag. Die gültige lieferte die
+Bestätigung und der gespeicherte Wert liess sich nativ zurücklesen.
+
+Eine synthetische Spam-Entscheidung führte zu einem gespeicherten Spam-Eintrag.
+Der native Hook erhielt dessen Status. Der Prüfhandler erzeugte einen lokalen
+Effekt für den aktiven Eintrag. Wiederholung, Spam, ein inzwischen im Papierkorb
+liegender Eintrag und eine fehlende ID lösten keinen weiteren Effekt aus. Die
+Stichprobe prüft den PHP-Aufruf und den lokalen Prüfhandler. Für Kundenformulare
+bleiben Browserweg, tatsächlich eingesetzte Spamprüfung und Folgeziele separat
+abzunehmen.
+
+[GF-Feldmarkup](https://docs.gravityforms.com/gform_field_content/),
+[GF-Whole-form-Filter](https://docs.gravityforms.com/gform_get_form_filter/),
+[GF-Post-render-Script](https://docs.gravityforms.com/gform_post_render_script/),
+[Core-Hookregister](https://developer.wordpress.org/reference/classes/wp_hook/),
+[HTML-Klassenadapter](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/add_class/).
+WEBFORM und Folgeverarbeitung nach den Herstellerreferenzen vom 22.12.2026.
+[GFAPI-Übermittlung](https://docs.gravityforms.com/submitting-forms-with-the-gfapi/),
+[gform_after_submission](https://docs.gravityforms.com/gform_after_submission/),
+[Eintragsstatus](https://docs.gravityforms.com/entry-object/).

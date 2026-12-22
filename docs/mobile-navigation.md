@@ -167,6 +167,23 @@ Buttonzustand teilen dieselbe kompakte Geometrie.
 
 ## Tatsächliche Prüfung und Grenzen
 
+Für die Abnahme ohne JavaScript das native `<details>` bei schmaler Breite über
+`<summary>` öffnen und einen Link aus einem verschachtelten Untermenü anklicken.
+`tests/browser.cjs` prüft bei 390 × 844 CSS-Pixeln die aufgerufene Seiten-ID und
+die sichtbare Hauptüberschrift der Unterseite. So fällt auch CSS auf, das das
+Untermenü trotz geöffnetem Menü verdeckt. Für Kunden-Forks diesen Ablauf mit
+den tatsächlich geladenen Projektstyles und einem zugewiesenen Menü wiederholen.
+
+Am 22.12.2026 bestanden Chrome 159.0.8154.113 und Playwright-Firefox 157.0
+unter macOS 14.8.3 den vollständigen Browserlauf mit WordPress 7.1.4 und
+PHP 8.3.36. Der Untermenülink führt in beiden Läufen zur erwarteten Unterseite.
+Eine separate lokale Gegenprobe mit per CSS ausgeblendetem Untermenü scheiterte
+beim Linkklick wie erwartet. Die schmale Ansicht wurde im Desktopbrowser
+emuliert. Der Test verwendet Playwrights Browserkontext ohne JavaScript und
+seinen normalen Klick mit Sichtbarkeitsprüfung.
+[Playwright-Browserkontext](https://playwright.dev/docs/api/class-browser#browser-new-context-option-java-script-enabled)
+und [Klickprüfungen](https://playwright.dev/docs/actionability).
+
 Am 04.11.2026 lokal: Node 14.21.3-Build/Watch- und Releaseharness, alle 13
 PHP-Regressionsprozesse, nativer WordPress-7.1.4-Menü-/Assettest (53 Assertions)
 und vier Controller-VM-Szenarien mit tatsächlichem Quellprogramm. Der moderne

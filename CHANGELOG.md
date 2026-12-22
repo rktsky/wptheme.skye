@@ -1,5 +1,11 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Die Quellenwahl im Classic Editor unterstützt auch ACF PRO 6.8.12. Zusätzliche Callbacks im geprüften Validierungsfenster führen weiterhin zur vollständigen nativen Validierung.
+- Der Browserlauf ohne JavaScript öffnet auf schmalen Viewports einen Untermenülink und prüft die tatsächliche Zielseite.
+- Die Projektabnahme prüft bei ACF-Taxonomien auch gespeicherte Werte und Feldreferenzen. Für Gravity Forms sind getrennte WEBFORM-Prüffälle und die einmalige Weiterverarbeitung aktiver Einträge beschrieben.
+
 ## 3.5.0
 
 - Gemeinsame Quellenwahl für Classic Editor und ACF-Baukasten. Beide Entwürfe behalten ihre nativen Speicherwege; der Controller erhält ungespeicherte Inputs und synchronisiert vorhandene TinyMCE-Instanzen. Die eng begrenzte inaktive Validierung verwendet das geprüfte ACF-PRO-6.8.11-Profil ohne Fehlerreset oder Vendoränderung.

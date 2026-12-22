@@ -160,8 +160,8 @@ Sichtbarkeitsmarker.
 
 ### Serverseitige ACF-Prüfung
 
-ACF PRO 6.8.11 prüft `required` vor seinen Wertefiltern. Flexible Content
-validiert seine Kinder bereits im Typfilter. Ein späteres `return true`
+ACF PRO 6.8.11 und 6.8.12 prüfen `required` vor ihren Wertefiltern.
+Flexible Content validiert seine Kinder bereits im Typfilter. Ein späteres `return true`
 am Wurzelkey würde bestehende Kindfehler nicht sauber aufheben und könnte
 frühere Entscheidungen überschreiben.
 
@@ -178,13 +178,13 @@ Feldbeschränkung. Bereits verworfene fremde Feldkeys werden nicht wieder
 eingeführt. AJAX validiert dieselbe exakt gebundene Wurzel ohne Schreibvorgang;
 der spätere normale Save führt seine native Beschränkung erneut aus.
 
-Voraussetzung ist der geprüfte Originalstand 6.8.11 mit seiner exakten
-Callbackmenge im Fenster 4–6. Neben dem Postvalidator sind darin die originalen
-Nav-Menü- und Widgetvalidatoren registriert; ihre Kontexte müssen beim
-Postformular inaktiv sein. Aktive Menü-/Widget- oder Blockeditor-Kontexte,
-zusätzliche Callbackproduzenten und unbekannte Versionen behalten die
-vollständige native Feldprüfung und beide sichtbaren Oberflächen. Frühere und spätere Fehler bleiben erhalten. Es gibt keinen
-Fehlerreset, keine Änderung von `required` und keine Mutation des ACF-Feldstores.
+Skye unterstützt die geprüften Originalversionen 6.8.11 und 6.8.12 mit
+derselben exakten Callbackmenge im Fenster 4–6. Dort sind auch die originalen
+Menü- und Widgetvalidatoren registriert. Ihre Kontexte müssen beim Postformular
+inaktiv sein. Bei aktiven Menü-, Widget- oder Blockeditor-Kontexten sowie bei
+zusätzlichen Callbacks oder unbekannten Versionen greift die vollständige
+native Feldprüfung. Beide Oberflächen bleiben sichtbar. Frühere und spätere
+Fehler sowie die Felddefinitionen bleiben erhalten.
 
 Die Wiederherstellung ist an die genaue eingeschränkte Eingabe gebunden.
 Eine unerwartete Änderung erzeugt einen zusätzlichen Fehler und wird nicht
@@ -262,20 +262,37 @@ Templateüberschreibungen oder tatsächlichen Save-Ablauf.
 ## Nachweise und Quellen
 
 `tests/content-sources-native.php` prüft native Standardentscheidungen und,
-mit Original ACF PRO 6.8.11, echte Core-/ACF-Saves, neue Werte beider Quellen,
+mit Original ACF PRO 6.8.11 oder 6.8.12, echte Core-/ACF-Saves, neue Werte beider Quellen,
 aktive Kindvalidierung, die bereits eingeschränkte Eingabe, frühere Fehler,
 unbekannte Callbackfenster, Nonces/Identitäten/Rechte und tatsächliche
 Komponenten inklusive leerem beziehungsweise verlorenem Builderprofil.
 Eine Core-Fixture ohne ACF weist ihre fehlende Providerabdeckung ausdrücklich aus.
 Controller-VM-Tests sind getrennt von echter Browser-FormData und HTTP-Saves.
 
-Konkrete ausgeführte Versionen, Browserabläufe und noch fehlende Geräteabdeckung
-stehen im [Projektlern-Nachweis](project-learnings-3.5.0.md). Die Aussagen über
-ACF-Reihenfolge wurden anhand seiner unveränderten 6.8.11-Originalquellen
-`includes/validation.php`, `includes/forms/form-post.php`,
-`includes/acf-form-functions.php` und der Flexible-Content-/Repeatervalidatoren
-gelesen. Interne Originalfunktionen wurden dafür nicht ersetzt oder direkt
-aufgerufen.
+Nach einem Providerupdate im Classic Editor beide Quellen bearbeiten, umschalten,
+speichern und nach dem Laden beide Werte prüfen. Den Ablauf mit neuen Werten
+und der anderen aktiven Quelle ein zweites Mal ausführen. In Yoast die
+tatsächlichen Analyseergebnisse für beide Quellen kontrollieren. Für ein
+unbekanntes Callbackfenster die sichtbaren nativen Felder und die vollständige
+ACF-Validierung separat prüfen.
+
+Die Abnahme von Skye 3.5.0 steht im [Projektlern-Nachweis](project-learnings-3.5.0.md).
+Die ACF-Reihenfolge wurde in den unveränderten Originalquellen beider
+Versionen überprüft. Die Dateien für Validierung, Post-/Menü-/Widgetformulare
+und das Eingabefenster sind zwischen 6.8.11 und 6.8.12 bytegleich. Die geänderten
+Flexible-Content- und Eingabeparser wurden im nativen Editorablauf geprüft.
+
+Am 22.12.2026 lief der klassische Editor mit WordPress 7.2, PHP 8.3.37,
+ACF PRO 6.8.12, Classic Editor 1.7.0, Yoast SEO 28.8 und dem originalen
+ACF-Analyse-Add-on 3.2. In Chrome 159 unter macOS enthielt FormData in
+beiden Speicherrunden die neuen Werte aus beiden Quellen. Beim ersten Speichern
+blieb der neue Builderentwurf mit leerem Pflichtfeld erhalten. Beim zweiten
+Speichern wurde der vervollständigte Builder aktiv. Beide neuen Entwürfe waren
+nach dem Laden vorhanden. Yoasts Worker zählte zehn Wörter im Builder und nach
+dem Umschalten sieben Wörter im Standardeditor. Mit einem zusätzlichen Callback
+bei Priorität 5 blieben beide Oberflächen sichtbar. Das leere Pflichtfeld
+blockierte die Übermittlung auf dem nativen Weg. Der Browserlauf erfolgte in
+einer lokalen Testinstallation mit synthetischen Inhalten.
 
 Offizielle Verträge:
 [ACF-Validierungshook](https://www.advancedcustomfields.com/resources/acf-validate_save_post/),

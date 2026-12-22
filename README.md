@@ -64,7 +64,7 @@ in the customer project. Skye does not ship a layout catalogue or field definiti
 
 The chooser preserves native inputs and synchronizes existing TinyMCE values
 before switching or submitting. Its visibility and inactive-draft validation
-integration requires the reviewed ACF PRO 6.8.11 contract. Unknown provider
+integration supports the reviewed ACF PRO 6.8.11 and 6.8.12 contracts. Unknown provider
 contracts keep the native interfaces visible and retain native validation.
 
 Core and ACF keep separate save phases. A rejected direct POST can already
