@@ -1,8 +1,9 @@
 # Änderungen
 
-## Unveröffentlicht
+## 3.5.2
 
 - Skye übergibt Komponenten die passenden ACF-Zeilenwerte, wenn deaktivierte Zeilen Lücken hinterlassen und das Flexible-Content-Feld vor der Ausgabe formatiert gelesen wurde.
+- Die Projektabnahme prüft die erste Darstellung bei langsam eintreffendem HTML, CSS beim Erst- und Folgeaufruf sowie Wischgesten und Bildlegenden. Für Ausgabe, CSS-Auswahl und Bildvorladung verwendet das Projekt dieselben sichtbaren Baukastenzeilen.
 
 ## 3.5.1
 
