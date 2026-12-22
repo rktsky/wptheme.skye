@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - Der Komponentenlader lehnt reservierte Schlüssel im übergebenen Kontext ab. Bestehende Aufrufe mit `name`, `second`, `args` oder `template` auf der obersten Kontextebene müssen auf ein eindeutiges Feld wie `label` oder auf ein verschachteltes Modell wechseln.
+- Optionale Skriptpakete benötigen die SHA-256-Werte der geprüften Dateien und eine zusammenhängende Gruppe in der nativen Footer-Reihenfolge. Ältere Pläne ohne Prüfsumme verwenden die einzelnen WordPress-Skripte.
 
 ## 3.5.2
 

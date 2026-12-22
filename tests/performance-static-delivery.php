@@ -173,11 +173,12 @@ namespace {
 		wp_register_script( 'delivery-one', 'https://example.test/child/one.js', array(), $changed ? 'new' : '1', array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		wp_register_script( 'delivery-two', 'https://example.test/child/two.js', array( 'delivery-one' ), '1', array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		wp_add_inline_script( 'delivery-one', 'window.firstNative = "nonce-fixture";', 'before' );
-		wp_add_inline_script( 'delivery-two', 'window.finalNative = true;', 'after' );
+		wp_add_inline_script( 'delivery-two', 'window.finalNative = true;', 'before' );
+		wp_localize_script( 'delivery-one', 'deliveryInfo', array( 'from' => 'native' ) );
 		wp_enqueue_script( 'delivery-two' );
 		return array( 'native_deferred_initialization' => true, 'carrier' => 'delivery-two', 'sources' => array(
-			'delivery-one' => array( 'url' => 'https://example.test/child/one.js', 'version' => '1', 'dependencies' => array() ),
-			'delivery-two' => array( 'url' => 'https://example.test/child/two.js', 'version' => '1', 'dependencies' => array( 'delivery-one' ) ),
+			'delivery-one' => array( 'url' => 'https://example.test/child/one.js', 'version' => '1', 'dependencies' => array(), 'sha256' => hash_file( 'sha256', $GLOBALS['perf_child'] . '/one.js' ) ),
+			'delivery-two' => array( 'url' => 'https://example.test/child/two.js', 'version' => '1', 'dependencies' => array( 'delivery-one' ), 'sha256' => hash_file( 'sha256', $GLOBALS['perf_child'] . '/two.js' ) ),
 		) );
 	}
 	/** Supply only a controlled plan to the real extension hook. @since 3.1.0 @param mixed $previous Earlier plan. @return mixed Current fixture plan. */
@@ -209,7 +210,12 @@ namespace {
 		perf_check( str_contains( $html, 'window.firstNative = "nonce-fixture";' ) && str_contains( $html, 'window.finalNative = true;' ), 'All original inline metadata remains natively serialized.' );
 		perf_check( wp_scripts()->registered['delivery-one']->src === false, 'Earlier source becomes a native alias.' );
 		$bundle = wp_scripts()->registered['delivery-two']->src;
-		perf_check( str_contains( $bundle, '/skye-static-assets/bundle-' ) && str_contains( $html, 'defer' ), 'Last carrier retains its native defer strategy and immutable public source.' );
+		$html_tag = new WP_HTML_Tag_Processor( $html );
+		while ( $html_tag->next_tag( 'SCRIPT' ) && $html_tag->get_attribute( 'src' ) === null ) {
+			// Earlier inline tags are native. Find the single external script.
+		}
+		perf_check( str_contains( $bundle, '/skye-static-assets/bundle-' ) && $html_tag->get_attribute( 'id' ) === 'delivery-two-js' &&
+			in_array( $html_tag->get_attribute( 'defer' ), array( true, 'defer' ), true ), 'Last carrier retains its native defer strategy and immutable public source.' );
 		$files = glob( $GLOBALS['delivery_fixture'] . '/uploads/skye-static-assets/bundle-*.js' );
 		perf_check( count( $files ) === 1 && ! str_contains( file_get_contents( $files[0] ), 'nonce-fixture' ), 'Bundle contains only static sources and no inline nonce data.' );
 		perf_check( hash_file( 'sha256', $GLOBALS['perf_child'] . '/one.js' ) === $before_hash, 'Original static sources remain byte-identical.' );
@@ -219,6 +225,97 @@ namespace {
 		delivery_output();
 		perf_check( wp_scripts()->registered['delivery-two']->src === $bundle, 'Repeated native requests reuse the same content-addressed artifact.' );
 		remove_filter( 'print_scripts_array', array( $observer, 'prepare_scripts' ), PHP_INT_MAX );
+		$cdn = ( new ReflectionClass( DeliverySettings::class ) )->newInstanceWithoutConstructor();
+		add_filter( 'script_loader_src', array( $cdn, 'map' ), 90 );
+		$core_file = ABSPATH . WPINC . '/interactivity-api/class-wp-interactivity-api.php';
+		require_once $core_file;
+		$core_attributes = array( new WP_Interactivity_API(), 'add_load_on_client_navigation_attribute_to_script_modules' );
+		if ( is_callable( $core_attributes ) ) {
+			add_filter( 'wp_script_attributes', $core_attributes );
+		}
+		$GLOBALS['delivery_plan'] = delivery_graph();
+		$observer = new StaticDelivery();
+		perf_check( substr_count( delivery_output(), ' src=' ) === 1, 'Known native classic-script attributes and the unchanged Skye CDN hook retain the reviewed bundle.' );
+		remove_filter( 'print_scripts_array', array( $observer, 'prepare_scripts' ), PHP_INT_MAX );
+		remove_filter( 'script_loader_src', array( $cdn, 'map' ), 90 );
+		if ( is_callable( $core_attributes ) ) {
+			remove_filter( 'wp_script_attributes', $core_attributes );
+		}
+		foreach ( array( 'external gap', 'inline alias gap', 'outside dependent', 'already printed dependent', 'order', 'legacy plan', 'same-version bytes', 'early inline-after', 'carrier inline-after', 'async member', 'head member', 'inherited head group', 'foreign tag hook', 'foreign source hook', 'later queue hook' ) as $scenario ) {
+			$GLOBALS['delivery_plan'] = delivery_graph();
+			switch ( $scenario ) {
+				case 'external gap':
+				case 'inline alias gap':
+					wp_dequeue_script( 'delivery-two' );
+					wp_register_script( 'delivery-foreign', $scenario === 'external gap' ? 'https://example.test/child/foreign.js' : false, array( 'delivery-one' ), null, true );
+					wp_add_inline_script( 'delivery-foreign', 'window.between = true;', 'before' );
+					wp_enqueue_script( 'delivery-foreign' );
+					wp_enqueue_script( 'delivery-two' );
+					break;
+				case 'outside dependent':
+					wp_register_script( 'delivery-foreign', 'https://example.test/child/foreign.js', array( 'delivery-one' ), null, true );
+					wp_enqueue_script( 'delivery-foreign' );
+					break;
+				case 'already printed dependent':
+					wp_register_script( 'delivery-foreign', false, array( 'delivery-one' ), null, true );
+					wp_scripts()->done[] = 'delivery-foreign';
+					break;
+				case 'order':
+					$GLOBALS['delivery_plan']['sources'] = array_reverse( $GLOBALS['delivery_plan']['sources'], true );
+					break;
+				case 'legacy plan':
+					unset( $GLOBALS['delivery_plan']['sources']['delivery-one']['sha256'] );
+					break;
+				case 'same-version bytes':
+					file_put_contents( $GLOBALS['perf_child'] . '/changed.js', 'window.one = 2;' );
+					rename( $GLOBALS['perf_child'] . '/changed.js', $GLOBALS['perf_child'] . '/one.js' );
+					break;
+				case 'early inline-after':
+				case 'carrier inline-after':
+					wp_add_inline_script( $scenario === 'early inline-after' ? 'delivery-one' : 'delivery-two', 'window.afterScript = true;' );
+					break;
+				case 'async member':
+					wp_script_add_data( 'delivery-one', 'strategy', 'async' );
+					break;
+				case 'head member':
+					wp_script_add_data( 'delivery-one', 'group', 0 );
+					break;
+				case 'inherited head group':
+					wp_scripts()->groups['delivery-one'] = 0;
+					break;
+				case 'foreign tag hook':
+					add_filter( 'wp_script_attributes', 'wp_parse_args' );
+					break;
+				case 'foreign source hook':
+					add_filter( 'script_loader_src', 'esc_url' );
+					break;
+			}
+			$baseline_scripts = clone wp_scripts();
+			$baseline = delivery_output();
+			$GLOBALS['wp_scripts'] = $baseline_scripts;
+			$observer = new StaticDelivery();
+			if ( $scenario === 'later queue hook' ) {
+				add_filter( 'print_scripts_array', 'array_values', PHP_INT_MAX );
+			}
+			$output = delivery_output();
+			perf_check( $output === $baseline && wp_scripts()->registered['delivery-one']->src === 'https://example.test/child/one.js' && wp_scripts()->registered['delivery-two']->src === 'https://example.test/child/two.js', 'A script boundary retains the exact native registrations and output: ' . $scenario );
+			remove_filter( 'print_scripts_array', array( $observer, 'prepare_scripts' ), PHP_INT_MAX );
+			remove_filter( 'wp_script_attributes', 'wp_parse_args' );
+			remove_filter( 'script_loader_src', 'esc_url' );
+			remove_filter( 'print_scripts_array', 'array_values', PHP_INT_MAX );
+			if ( $scenario === 'same-version bytes' ) {
+				file_put_contents( $GLOBALS['perf_child'] . '/restored.js', 'window.one = 1;' );
+				rename( $GLOBALS['perf_child'] . '/restored.js', $GLOBALS['perf_child'] . '/one.js' );
+			}
+		}
+		foreach ( array( "'use strict';", "/* license */\n'custom directive';\n'use strict';", "// license\n\"use strict\"\n", "\xef\xbb\xbf'use strict';", "// license\u{2028}'use strict';" ) as $directive ) {
+			file_put_contents( $GLOBALS['perf_child'] . '/one.js', $directive . "\nwindow.one = 1;" );
+			$GLOBALS['delivery_plan'] = delivery_graph();
+			$observer = new StaticDelivery();
+			perf_check( substr_count( delivery_output(), ' src=' ) === 2, 'Pinned classic script prologues keep their separate native execution scope.' );
+			remove_filter( 'print_scripts_array', array( $observer, 'prepare_scripts' ), PHP_INT_MAX );
+		}
+		file_put_contents( $GLOBALS['perf_child'] . '/one.js', 'window.one = 1;' );
 		foreach ( array( 'version', 'post', 'authenticated', 'metadata', 'storage' ) as $scenario ) {
 			$GLOBALS['delivery_storage_error'] = $scenario === 'storage' ? 'unavailable' : false;
 			$GLOBALS['delivery_plan'] = delivery_graph( $scenario === 'version' );

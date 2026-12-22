@@ -12,42 +12,47 @@ bewusst geprüften, geschlossenen klassischen Scriptgraphen beschreiben:
 
 ```php
 array(
-    'native_deferred_initialization' => true,
-    'carrier' => 'last-original-handle',
-    'sources' => array(
-        'first-original-handle' => array(
-            'url' => $canonical_url,
-            'version' => $exact_registered_version,
-            'dependencies' => $exact_registered_dependencies,
-        ),
-        // Weitere geprüfte Quellen, einschliesslich des letzten Originalhandles.
-    ),
+	'native_deferred_initialization' => true,
+	'carrier' => 'last-original-handle',
+	'sources' => array(
+		'first-original-handle' => array(
+			'url' => $canonical_url,
+			'version' => $exact_registered_version,
+			'dependencies' => $exact_registered_dependencies,
+			'sha256' => $reviewed_source_sha256,
+		),
+		// Weitere geprüfte Quellen, einschliesslich des letzten Originalhandles.
+	),
 );
 ```
 
-Dieser Filter ist ein ausdrücklicher Ausführungsvertrag. Das Projekt muss die
-vollständige native Abhängigkeitsmenge, verwendeten Provider-Versionen und
-Inline-Initialisierungen kennen. Es muss beweisen, dass diese auf DOM-/Provider-
-Bereitschaft warten und die gemeinsame Ausführung auf dem letzten ursprünglichen
-Handle vertragen. Sofortige Inline-Verbraucher, zusätzliche fremde Consumer,
-Module, individuelle Script-Tag-Integrationen oder neue Provider-Funktionen
-benötigen eine neue Prüfung und ansonsten den nativen Fallback.
+Prüfe für jede klassische Scriptdatei die registrierte URL, Version und
+Abhängigkeiten zusammen mit dem SHA-256-Wert der geprüften Dateibytes. Trage
+die Prüfsumme fest im Plan ein. Berechne sie beim Seitenaufruf nicht aus der
+gerade installierten Datei. Geänderte Dateien brauchen eine erneute Prüfung,
+auch wenn die registrierte Version gleich geblieben ist.
 
-Erst nach der nativen Footer-Abhängigkeitsauflösung werden die tatsächlichen
-Quellen in deren tatsächlicher Reihenfolge zusammengefügt. Sie werden weder
-minifiziert noch umgeschrieben; Lizenzkommentare bleiben enthalten. Frühere
-Quellhandles werden native Aliase, der letzte ursprüngliche Handle erhält die
-Hashdatei und behält seine native `defer`-Absicht. Core entscheidet weiter über
-die tatsächlich zulässige Ladestrategie. Native `before`, `after`, lokalisierte
-Daten, Nonces und Übersetzungen bleiben an ihren ursprünglichen Handles und
-werden weder gelesen noch in die Datei übernommen. Ein Alias erhält keine
-Ladestrategie, da Core Strategien für quelllose Aliase ausdrücklich ablehnt.
+Das Projekt prüft, ob die Dateien ihre Einzel-Tags, separate Gültigkeitsbereiche,
+`document.currentScript` oder relativ zum Script geladene Chunks und Ressourcen
+benötigen. Prüfe auch, wann vorhandene Inline-Verbraucher starten. Der
+[Browserlauf](performance.md#lokale-skripte-bündeln) vergleicht Bündel und
+Einzeldateien mit der tatsächlichen Initialisierung.
 
-Unbekannte Quellen, Versionen, Abhängigkeiten, Metadaten, vorzeitig gedruckte
-Handles, fehlende Footer-Gruppe, ein anderer Träger oder nicht verfügbare
-Dateien/Cacheablage erhalten alle nativen Einzelquellen. Nur anonyme gewöhnliche
-GETs qualifizieren sich; POST, HEAD, Login, Admin, AJAX, REST, Cron, CLI,
-Preview, Feeds, Fehler- und geschützte Ansichten bleiben ausgeschlossen.
+Die Quellen müssen in der aufgelösten Footer-Warteschlange in der Reihenfolge
+des Plans direkt aufeinanderfolgen. Auch quelllose Handles unterbrechen die
+Gruppe. Jeder Handle braucht die aufgelöste Footer-Gruppe und `defer`. Frühere
+Quellhandles werden native Aliase. Der letzte Handle erhält die Hashdatei und
+behält seine `defer`-Absicht. Core bestimmt die ausgegebene Strategie. Inline-
+`before` und lokalisierte Daten bleiben separat an ihren nativen Handles. Die
+Hashdatei enthält ausschliesslich unveränderte Quellbytes mit Trennzeichen.
+
+Bei einer Gruppengrenze, externen abhängigen Handles, Inline-`after`, einer
+führenden Scriptdirektive oder fremden Script-Ausgabefiltern bleibt die native
+Einzelausgabe aktiv. Dasselbe gilt für abweichende URLs, Versionen,
+Abhängigkeiten oder Dateibytes, ältere Pläne ohne Prüfsumme und fehlende
+Dateien oder Cacheablage. Qualifiziert sind gewöhnliche anonyme GET-Aufrufe
+öffentlicher Seiten. Die native Auslieferung bleibt insbesondere in Admin,
+AJAX, REST, Vorschauen, Feeds und geschützten Ansichten aktiv.
 
 ## Vollständige Stylesheets einbetten
 
