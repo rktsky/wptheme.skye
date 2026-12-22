@@ -1,5 +1,30 @@
 # Tatsächlicher Prüfnachweis
 
+## Komponentenkontext und Skript-Reihenfolge · 23.12.2026
+
+Der bisherige Loader scheitert am neuen Linktest. Der Aufruf mit `name`
+als Kontextschlüssel gibt den Komponentenpfad statt der Beschriftung aus.
+Der korrigierte Loader lässt diese Ausgabe aus. Der positive Test prüft die
+HTML-escaped Beschriftung zusammen mit dem Linkziel im tatsächlich gerenderten
+Kindtheme-Override. Die Core-Suite bestanden mit und ohne ACF-Testfixture
+je 98 Prüfungen. Die neun Architekturtests decken auch benannte Argumente und
+statisch auswertbare Array-Spreads ab.
+
+Ein lokaler Browserlauf in Chrome 159 verwendete natives WordPress-7.1.4-Markup
+und die vom Skye-Bundler geschriebenen Bytes. Zwei direkt aufeinanderfolgende
+klassische Skripte wurden bei derselben Ausführungsreihenfolge und denselben
+Inline-Initialisierungen mit einem statt zwei externen Abrufen geladen.
+Ein dazwischen registriertes `defer`-Skript behielt seinen Platz und alle drei
+nativen Abrufe. Eine Datei mit eigenem `use strict` blieb separat und führte
+ihren Testcode im Strict Mode aus. Die Prüfungen liefen mit synthetischen
+Skripten auf Loopback. Die Abnahme eigener Pakete und Formulare erfolgt auf
+der tatsächlichen Projektseite. [Skriptauslieferung](website-delivery.md#geprüfte-statische-scripts)
+
+`tests/performance-static-delivery.php` bestand auf WordPress 6.8.12 und 7.1.4
+mit PHP 8.3.37 je 267 Prüfungen. Die zusätzlichen Fälle prüfen unter anderem
+unveränderte Einzelausgabe bei fremden Handles zwischen Paketmitgliedern, bei
+einem neuen Dateiinhalt unter derselben Version und bei unbekannten Ausgabefiltern.
+
 ## Backend-Cascade 3.4.1 · 06.11.2026
 
 Isolierte Basis ist der tatsächlich installierte 3.4.0-Commit `b78d1177c18042a2371611a763ffd8f14989aede`, nicht der spätere Master. Der normale Build läuft mit Node 14.21.3 und dem unveränderten Lockgraph. Nur die Ausgabe `backend.css` ändert sich; alle übrigen Manifestwerte und referenzierten Assetbytes sind gegen den belegten b78-Export unverändert.

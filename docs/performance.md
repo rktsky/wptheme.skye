@@ -6,6 +6,24 @@ Skye verwendet native WordPress-Enqueues mit Inhaltsnamen. Core bleibt für Abh�
 
 `Rocketsky\Skye\Assets\asset_uri()` liefert die endgültige Ausgabe-URL. Der optionale Filter `skye_public_asset_url` darf nur eine HTTP(S)-URL ohne Zugangsdaten liefern und wirkt ausschliesslich auf eigene Buildassets. Metadaten und kanonische Attachment-URLs bleiben unverändert. Ein CDN ist keine Voraussetzung. Child-Themes verwenden ihr eigenes vollständiges Manifest oder den kompletten Parent-Build; fremde Manifestdateien werden nicht mit Parent-Dateien gemischt.
 
+### Lokale Skripte bündeln
+
+Prüfe bei einer ausdrücklich [konfigurierten Bündelung](website-delivery.md#geprüfte-statische-scripts)
+die unveränderten Einzeldateien und das Bündel im Browser. Vergleiche die
+tatsächlich ausgegebenen Script-Tags, die Reihenfolge der Initialisierung und
+die Konsolen- und Netzwerkfehler. Ein gemeinsames Script verändert den Bezug
+von `document.currentScript`. Prüfe, ob die Dateien ihre eigenen Tags, einen
+eigenen Gültigkeitsbereich, Direktiven wie `'use strict'` oder relativ zum
+Script geladene Chunks und Ressourcen voraussetzen. In diesen Fällen bleiben
+die Einzeldateien im Einsatz.
+
+Prüfe die tatsächliche Nutzung nativer Inline-Daten und ihre Ausführungszeit.
+Wiederhole den Lauf mit einer abweichenden Registrierung oder einer veränderten
+Quelldatei. Für beide Fälle muss WordPress die Einzeldateien ausgeben.
+[Native Script-Ausgabe](https://developer.wordpress.org/reference/classes/wp_scripts/do_item/) ·
+[Strict Mode](https://tc39.es/ecma262/#sec-strict-mode-code) ·
+[`currentScript`](https://html.spec.whatwg.org/multipage/dom.html#dom-document-currentscript).
+
 ## Mobile und Critical CSS
 
 Der normale Build erzeugt die vollständige CSS-Datei und einen Mobile-Peer. Er entfernt nur einfache `min-width`- beziehungsweise Bootstrap-6-`width >= Npx`-Bedingungen, die unter dem gemeinsamen Breakpoint nachweislich falsch sind. Unbedingte `@layer`-Hüllen sind zulässig; fremde Einheiten, Mischbedingungen, Supports-/Container-Kontexte und unbekannte Syntax bleiben erhalten. Native komplementäre Media-Bedingungen erlauben auch einen späteren Viewportwechsel. Build und Runtime lesen denselben Breakpoint.
@@ -89,6 +107,24 @@ und halte die betroffenen Elemente im Browser-Performance-Profil fest.
 Wiederhole den Lauf ohne JavaScript.
 [Schrittweiser Seitenaufbau](https://web.dev/learn/performance/understanding-the-critical-path) ·
 [Platz für nachgeladene Inhalte](https://web.dev/articles/optimize-cls).
+
+## SVG-Animationen
+
+Miss bei CSS-Transforms auf SVG-Gruppen oder -Pfaden zusätzlich zu CLS die
+Layout-Neuberechnungen pro Frame. Vergleiche dieselbe Bewegungssequenz im
+Browser-Performance-Profil bei gleicher Ansichtsbreite, Browser- und
+CPU-Konfiguration. Erfasse Render- und Paint-Aufwand getrennt. Auch eine
+Animation ohne sichtbare Layout-Verschiebung kann pro Frame Layoutarbeit
+auslösen.
+
+Wenn sich wiederholt Layoutarbeit auf die Transformation zurückführen lässt,
+prüfe die Bewegung auf einer eigenen äusseren SVG-Fläche. Rechne den Drehpunkt
+und den Bewegungsweg vom ursprünglichen SVG-Koordinatensystem in das neue
+Bezugssystem um. Vergleiche Startposition, Zwischenstände und Endposition bei
+schmaler und breiter Darstellung. Prüfe Beschnitt und reduzierte Bewegung im
+gleichen Ablauf.
+[SVG-Bezugssystem für Transformationen](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-box) ·
+[Layoutarbeit in Browser-Aufzeichnungen](https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing).
 
 ## Icons, Fonts und Preloads
 

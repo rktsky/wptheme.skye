@@ -62,6 +62,47 @@ GET-Rendering zur Transaktion zählen, weil es Formular-Aufrufzähler schreiben 
 
 Für reale Abnahmen Fehlerzusammenfassung/Fokus, gültige Bestätigung, native AJAX-/Postback-Wege, Tastatur, schmale Ansichten, echte No-JS-Ersatzwege und alle beabsichtigten Provider prüfen. Testeinträge eindeutig kennzeichnen und wiederherstellbar entfernen. Die hier beschriebenen Quelltests behaupten keine solche Geräte-/Browserabdeckung und lösen keine produktiven Nachrichten aus.
 
+### Erste Formularausgabe und CSS
+
+Wenn ein Projekt registrierte Formularstyles aus dem Head verlagert, gib die
+vollständigen Originalstyles samt Abhängigkeiten und zugehörigem Inline-CSS
+serverseitig vor dem ersten tatsächlich gerenderten Formular aus. Verwende
+die nativen WordPress-Handles. Behalte für unbekannte Einbettungen die normale
+Ausgabe im Head bei. Prüfe auch Formulare in verschachtelten Templates, etwa
+das native Kommentarformular. Im ausgelieferten HTML gehören die Styles vor
+das erste Formular, das sie benötigt. Die Browseransicht muss auch ohne
+JavaScript die Styles und den vorgesehenen Ersatzweg erhalten.
+[WordPress-Stylesheet-Ausgabe](https://developer.wordpress.org/reference/functions/wp_print_styles/).
+
+Vergleiche bei [leerem und wiederverwendetem Browsercache](performance.md#css-beim-ersten-und-erneuten-aufruf)
+die tatsächlichen CSS-Abrufe, Schrift, Feldgeometrie und Tastaturfokus. Halte
+die CSS-Antwort für einen separaten Lauf zurück und prüfe, ob sich das Formular
+beim Laden der Styles verschiebt. Löse im normalen Browserweg einen Feldfehler
+aus, korrigiere ihn und sende erneut ab. Bei Formularen mit Datei-Upload eine
+Testdatei bereits vor dem Feldfehler auswählen und nach der Korrektur den
+nativen Upload-Ablauf prüfen. Kontrolliere den gespeicherten Dateiwert und
+die zugehörige Datei im gültigen Testeintrag.
+[Datei-Upload in Gravity Forms](https://docs.gravityforms.com/file-upload/).
+
+### Betreff und ausgefüllte Angaben
+
+Wenn eine Anfrageart steuert, welche Angaben angezeigt werden, binde die
+native bedingte Logik an einen stabilen Auswahlwert dieses Formularfelds.
+Der frei bearbeitbare Betreff, übersetzte Labels und Überschriften bleiben
+von der Sichtbarkeit getrennt. Prüfe Empfängerregeln und Berechtigungen
+eigenständig. [Bedingte Felder in Gravity Forms](https://docs.gravityforms.com/enable-conditional-logic/).
+
+Fülle im Browser die abhängigen Angaben aus, ändere den Betreff und löse
+einen Feldfehler aus. Prüfe, dass die Angaben bis zur Korrektur sichtbar
+und befüllt bleiben. Sende den gültigen Testfall ab und lies den gespeicherten
+Betreff und die Angaben in einem frischen Request zurück. Prüfe in der
+isolierten Testumgebung am nativen Filter `gform_pre_send_email` pro erwarteter
+Benachrichtigung Empfänger, aufgelösten Betreff und Nachricht gegen den Eintrag.
+Ordne die Beobachtung Formular-, Eintrags- und Benachrichtigungs-ID zu und
+blockiere den Versand mit `abort_email`. Für den fehlgeschlagenen Versuch darf
+keine Übermittlungsbenachrichtigung entstehen.
+[Gravity Forms vor der Mailzustellung](https://docs.gravityforms.com/gform_pre_send_email/).
+
 ### Währung und Preise
 
 Nach einer Gravity-Forms-Neuinstallation die erwartete Website-Währung mit

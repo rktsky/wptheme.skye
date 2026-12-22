@@ -147,6 +147,14 @@ zur Abnahme:
   getrennt messen, wenn das Projekt Styles zusammenfasst, aufteilt oder einbettet.
 - [Galerien und Bildlegenden](media.md#galerien-und-bildlegenden) auf Gesten,
   Bildabrufe und die Textgrenzen innerhalb der Komponente prüfen.
+- [Komponentenkontexte](components.md#komponenten-laden) auf reservierte
+  Schlüssel prüfen. Linkbeschriftung und Ziel gemeinsam abnehmen.
+- [Lokale Skriptpakete](performance.md#lokale-skripte-bündeln) auf native
+  Reihenfolge und Ausführung prüfen. Bei [SVG-Animationen](performance.md#svg-animationen)
+  zusätzlich die Layoutarbeit pro Frame messen.
+- [Formular-CSS vor dem ersten Formular](forms-native-contracts.md#erste-formularausgabe-und-css)
+  sowie [Betreff und ausgefüllte Angaben](forms-native-contracts.md#betreff-und-ausgefüllte-angaben)
+  über den nativen Ablauf prüfen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 
