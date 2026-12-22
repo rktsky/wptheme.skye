@@ -32,6 +32,22 @@ Ab 3.3 behalten zusätzliche native Formular-/Script-Produzenten die vollständi
 
 Progressive Formularinitialisierung gilt zusätzlich nur für den überprüften nativen Text-/E-Mail-Einzelfeldvertrag ohne unbekannte Add-ons, dynamische Layouts oder eigene Initialisierer. Der ursprüngliche Providerkörper, Aufrufkontext und die Argumente bleiben unverändert und werden pro Aufruf genau einmal freigegeben. Unbekannte Formulare behalten normale Styles und native Initialisierung. `FormControls` ergänzt nur Klassen an tatsächlichen Provider-/Kommentar-/Sucheingaben über die WordPress-HTML-API; Werte, Nonces, Reihenfolge und Accessibilityattribute werden nicht rekonstruiert.
 
+## Suche mit JavaScript
+
+Liefere das native Suchformular im HTML aus. Wenn eine später geladene
+JavaScript-Erweiterung zusätzlichen Platz im Seitenfluss braucht, reserviere
+diesen bei aktivem JavaScript ab dem ersten Rendern. Richte die Reserve an den
+tatsächlichen Abmessungen bei der jeweiligen Ansichtsbreite aus. Das native
+Formular bleibt während des Ladens und bei einem Skriptfehler bedienbar.
+
+Verzögere auf Stage das tatsächliche Suchskript bei schmaler und breiter Ansicht.
+Prüfe im Browser-Performance-Profil, ob sich benachbarte Elemente bei der
+Initialisierung verschieben. Gib einen Suchbegriff per Tastatur ein, sende das
+Formular ab und prüfe die Resultate. Wiederhole die Suche mit abgeschaltetem
+JavaScript und mit blockiertem Suchskript.
+[Platz für nachgeladene Elemente](https://web.dev/articles/optimize-cls) ·
+[Layout-Verschiebungen in Chrome DevTools](https://developer.chrome.com/docs/performance/insights/cls-culprit).
+
 ## Icons, Fonts und Preloads
 
 Der Build darf Free-Glyphen aus der installierten Originalbibliothek anhand ausdrücklich erlaubter Schlüssel übernehmen. `Icons::render( 'solid/arrow-right' )` rendert das geprüfte Modell über eine Komponente; beliebiges SVG oder Pro-Glyphen gehören nicht zu diesem Vertrag. Unbekannte Glyphen verwenden den vollständigen Font-Awesome-Pfad. Ohne einen projektweit geprüften `skye_icon_subset_complete`-Opt-in bleibt die vollständige CSS-Ausgabe aktiv. Gespeicherte/dynamische oder fremde Iconquellen sind keine statisch bewiesene Teilmenge.

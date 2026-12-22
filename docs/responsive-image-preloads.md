@@ -37,6 +37,40 @@ Die Ergänzungsfunktion vergleicht vorhandene Bild-`href`s und responsive Kandid
 
 Fehlendes WebP, ausgeschaltete Medienpipeline, fehlende/überschriebene Picture-Komponente, Administratorausgabe und unbekannte Bildausgabe-/Sizing-/Sourcefilter liefern keinen Hinweis. Der unveränderte native Skye-CDN-Mapper wird erkannt; seine Bild- und Ressourcenfilter behalten ihre ursprüngliche URL-Zuordnung. Andere Filter werden nicht entfernt oder umgangen. Die gewöhnliche Bildausgabe bleibt für alle Fälle verantwortlich.
 
+Enthält Cores Kandidatenliste bereits eine native WebP-Zwischengrösse für den
+ausgewählten Ausschnitt, bleiben die native Bildausgabe und ihr `srcset` erhalten.
+Skye ergänzt in diesem Fall keinen eigenen Preload. Eine WebP-Grösse aus einem
+anderen Ausschnitt ist davon unabhängig, sofern sich die von Core ausgegebene
+Kandidatenliste prüfen lässt. [Medienausgabe](media.md#darstellung-und-erweiterung).
+
+## Redaktionelle Abnahme
+
+Prüfe auf einem Wegwerfentwurf mit den Rollen, die die Seite später pflegen.
+Lade im WordPress-Editor ein neues JPEG hoch und speichere es im Entwurf.
+Stelle beim nächsten Bearbeiten eine leere Zeile voran. Sortiere Bilder und
+verknüpfte Inhalte um und speichere erneut. Öffne den Editor und die Vorschau
+nach jedem Speichern frisch. Entferne danach eine registrierte Grösse dieses
+Testanhangs, prüfe die verfügbare Bildausgabe und regeneriere die Grösse über
+den vorgesehenen WordPress-Ablauf. Prüfe die Vorschau erneut.
+
+- Ermittle das erste gültige sichtbare Bild aus demselben Seitenmodell für
+  Ausgabe und Preload. Leere oder ausgeblendete Zeilen dürfen kein Bild
+  vorladen. Vergleiche `srcset` und `sizes` der zum Hinweis gehörenden
+  Bildquelle (`source` oder `img`) mit `imagesrcset` und `imagesizes` des
+  Preloads, sofern der Hinweis ausgegeben wird.
+- Prüfe die Bildreihenfolge und `currentSrc` auf schmalen und breiten Ansichten.
+  Die Netzwerkanzeige muss die gewählte Variante bestätigen. Prüfe auf doppelte
+  Abrufe und darauf, ob der Browser unnötig die volle Grösse abruft. Wiederhole
+  den Ablauf mit nativen WebP-Grössen, wenn die Installation sie erzeugt.
+- Ermittle das ursprüngliche JPEG mit `wp_get_original_image_path()` und
+  vergleiche seinen SHA-256-Wert mit der hochgeladenen Datei. Der aktuelle
+  Anhangspfad kann auf eine skalierte oder konvertierte Arbeitsdatei zeigen.
+  Der Lauf muss ohne erneutes Deployment und ohne manuelles Leeren von Caches
+  funktionieren.
+
+Bei eingebetteten Inline-Vorschauen gelten die Anforderungen unter
+[Inline-Vorschauen](media.md#inline-vorschauen). [Originaldatei](https://developer.wordpress.org/reference/functions/wp_get_original_image_path/) · [WordPress-Regeneration](https://developer.wordpress.org/reference/functions/wp_update_image_subsizes/) · [Tatsächlich gewählte Bildquelle](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/currentSrc).
+
 ## Prüfungen und Grenzen
 
 Die Ergänzungen in `tests/media-pipeline.php` verwenden echtes WordPress-Quellmaterial, GD/WebP, native Metadaten und den tatsächlichen Picture-Komponentenloader. Der Core-Preload-Renderer muss genau dieselben WebP-Kandidaten/Slotwerte ohne `href` ausgeben. Zusätzlich werden CORS, bestehende Schrift-Hinweise, native responsive Original-Teilmengen, unbekannte Attribute/Filter und fehlende Alternativen geprüft. Die Suite startet keine Website und kontaktiert keinen Provider. SQLite übersetzt Test-SQL; das ist kein MySQL-/InnoDB-Mehrprozessnachweis.

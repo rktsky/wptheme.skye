@@ -49,7 +49,29 @@ Der Filter `wp_get_attachment_image` ergänzt über `components/media/picture.ph
 
 Während einer additiven nativen Grössenerweiterung bleiben bereits veröffentlichte, weiterhin korrekt gebundene Alternativen verwendbar. Neu hinzugekommene native Varianten behalten ihren Fallback, bis ein vollständiger neuer Alternativensatz publizierbar ist. `validate_webp_metadata()` ist deshalb strenger als die rein lesende Darstellung eines bestehenden Satzes: die Veröffentlichung verlangt alle aktuellen JPEG-/PNG-Varianten.
 
+Schreibt Core eigene WebP-Grössen, behält die native Bildausgabe für den
+angefragten Ausschnitt Vorrang, sobald eine dieser Grössen in Cores Kandidatenliste
+steht. Dadurch können eine einzelne grosse Skye-Alternative und ihr Preload die
+kleineren nativen WebP-Dateien nicht verdrängen. Die Wahl des Ausschnitts und
+die Registrierung der Grössen bleiben bei WordPress und dem Projekt.
+
 Eigene Medienmetadaten verwenden `skye_webp` und `_skye_webp_*`. Jobs und Inventare liegen in Postmetadaten statt in automatisch geladenen Optionen; der native Metadatencache kann sie beim ersten Laden der Anhangsmetadaten mitlesen. Der Installationsstand liegt in `skye_webp_pipeline_version`, der Cursor in `skye_webp_pipeline_scan`, die zuletzt bekannte Registrierung in `skye_webp_registered_sizes`. Der separate, nicht automatisch geladene Bereinigungscursor liegt in `skye_webp_cleanup_scan`. Zero im Installationskennzeichen bedeutet eine unvollständige Einrichtungs- oder Abschalttransaktion. So erzeugt ein gescheiterter erster Schreibvorgang keine unbeobachteten Events; ein fehlgeschlagenes Unscheduling wird wiederholt beziehungsweise bei Wiedereinschalten vollständig repariert.
+
+## Inline-Vorschauen
+
+Wenn ein Projekt Bilder als Data-URL einbettet, begrenze die Bytezahl der
+ausgegebenen URL inklusive Base64 und Vorspann zusätzlich zu den Pixelmassen.
+Setze das Budget für den tatsächlichen Ausgabeort und prüfe bei mehreren
+Vorschauen auch die Summe pro Antwort. Selbst kleine native Grössen können
+eingebettete Profile oder Fotometadaten enthalten.
+
+Bereite beim Speichern oder in der dadurch ausgelösten Medienverarbeitung eine
+separate Vorschau ohne EXIF, IPTC und XMP vor. Ordne sie dem aktuellen Anhang
+und Ausschnitt zu. Erhalte das Original und seine Metadaten. Prüfe das erzeugte
+Vorschaubild auf verbliebene Fotometadaten, korrekte Orientierung und die
+ausgegebene Bytezahl. Bei fehlender, veralteter oder zu grosser Vorschau verwende
+die normale responsive Bildausgabe. Prüfe neu hochgeladene und bereits
+vorhandene Medien auf diesem Weg. [Metadaten im WordPress-Imagick-Editor](https://developer.wordpress.org/reference/classes/wp_image_editor_imagick/strip_meta/).
 
 ## Abschalten, Wechsel und Bereinigung
 
@@ -80,6 +102,15 @@ Geprüft am 03.11.2026 mit PHP 8.3.36, WordPress 7.1.4 und GD/WebP: Lease-/CAS-G
 Ein deterministischer Foto-PNG-Satz mit drei Varianten hatte im Test 12'059 native Bytes und 4'812 WebP-Bytes. Ein flacher PNG mit 277 nativen Bytes und 330 WebP-Bytes wurde korrekt abgelehnt. Diese Grössen sind Fixture-Messungen, keine allgemeine Zusage einer prozentualen Ladezeitverbesserung.
 
 Nicht durch diese Suite belegt sind MySQL-/InnoDB-Mehrprozessverhalten, ein externer Redis-Provider, ein reales Hosting-Cron, Imagick sowie Browser-/Geräteabnahme. Die Integrationsprüfung auf einem Wegwerf-WordPress muss parallele Workerprozesse, Upload/Bearbeitung/Regenerierung/Löschung und den tatsächlichen Hosting-Cron abdecken; sie darf keine produktiven Kundendateien verwenden.
+
+Die Regression `native_webp_candidates` lässt Core zwei fehlende responsive
+WebP-Grössen zu einem vorhandenen JPEG generieren. Sie prüft die tatsächliche
+HTML-Ausgabe mit publizierter Skye-Alternative, die unterdrückte Skye-Vorladung,
+den unabhängigen quadratischen Ausschnitt sowie erneute Regeneration und
+Originalbytes. Am 22.12.2026 bestanden mit PHP 8.3.37 und GD die beiden Läufe
+gegen WordPress 6.8.12 und 7.1.4 mit je 602 Prüfungen. Die
+[redaktionelle Projektabnahme](responsive-image-preloads.md#redaktionelle-abnahme)
+ergänzt den tatsächlichen Upload und die spätere Bearbeitung im Editor.
 
 ## Konsultierte Primärquellen
 

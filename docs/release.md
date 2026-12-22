@@ -137,6 +137,10 @@ zur Abnahme:
   anhand vorhandener Regeln und betroffener Ausgaben prüfen.
 - [Gravity-Forms-Währung und Preise](forms-native-contracts.md#währung-und-preise)
   nach Neuinstallation unabhängig vom Formularimport abnehmen.
+- [Verzögert geladene Suchfunktionen](performance.md#suche-mit-javascript) auf
+  Layout-Verschiebungen und Bedienbarkeit per Tastatur prüfen.
+- [Responsive Bildvorladung](responsive-image-preloads.md#redaktionelle-abnahme)
+  nach redaktionellen Änderungen und mit der tatsächlichen Bildwahl im Browser prüfen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 
