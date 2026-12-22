@@ -56,10 +56,17 @@ Das Update vom 22.12.2026 behebt die im [GitHub-Auditlauf](https://github.com/rk
 [Bootstrap Toggler](https://github.com/advisories/GHSA-pj28-6c95-2682),
 [Bootstrap Datepicker](https://github.com/advisories/GHSA-hhp5-vh47-5858) und
 [Terser](https://github.com/advisories/GHSA-6jpm-p5cq-9q44). Die Originalpakete
-kommen aus der npm-Registry. Die bereits gelockten transitiven Versionen und die
-Audit-Schwelle bleiben erhalten. Skye lädt Drawer und Menu, der Datepicker ist
+kommen aus der npm-Registry. Die Audit-Schwelle bleibt erhalten. Skye lädt Drawer und Menu, der Datepicker ist
 kein Bestandteil des Builds. Deshalb wird sein optional genutzter Kalender-Peer
 nicht mitinstalliert.
+
+Der CSS-Selektorparser ist auf `postcss-selector-parser 7.1.8` gebunden. Diese
+Version behebt die nach dem Merge gemeldete Schwachstelle und ersetzt ihre
+bisherige transitive Abhängigkeit `cssesc` durch eine interne Implementierung.
+Der separate Dependabot-Lauf konnte das Update mit npm 6.14.18 nicht anwenden.
+Build und Watch verwenden diese npm-Version weiterhin.
+[Parser-Release](https://github.com/postcss/postcss-selector-parser/releases/tag/7.1.8) ·
+[Dependabot-Protokoll](https://github.com/rktsky/wptheme.skye/actions/runs/51160495108).
 
 Bootstrap und Font Awesome Free liefern UI und Icons. Sass 1.99.0 kompiliert die Styles synchron; Rollup 2.80.0 und Terser 5.51.4 bündeln und verkleinern die Browserprogramme. Lightning CSS 1.31.1 übernimmt Prefixing und Minifizierung, die PostCSS-Parser leiten Mobile-/Critical-CSS ab. Chokidar 4.0.3 beobachtet auch unter Linux neue Dateien und Unterordner. Floating UI ist eine direkte Abhängigkeit der verwendeten Bootstrap-Menüs; npm 6 installiert Peers nicht automatisch.
 

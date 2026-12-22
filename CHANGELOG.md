@@ -3,6 +3,7 @@
 ## Unveröffentlicht
 
 - Bootstrap 6.0.0-alpha.2 und Terser 5.51.4 beheben die drei Meldungen aus dem npm-Audit.
+- Der CSS-Selektorparser verwendet die korrigierte Version 7.1.8.
 - Die Quellenwahl im Classic Editor unterstützt auch ACF PRO 6.8.12. Zusätzliche Callbacks im geprüften Validierungsfenster führen weiterhin zur vollständigen nativen Validierung.
 - Der Browserlauf ohne JavaScript öffnet auf schmalen Viewports einen Untermenülink und prüft die tatsächliche Zielseite.
 - Die Projektabnahme prüft bei ACF-Taxonomien auch gespeicherte Werte und Feldreferenzen. Für Gravity Forms sind getrennte WEBFORM-Prüffälle und die einmalige Weiterverarbeitung aktiver Einträge beschrieben.
