@@ -46,92 +46,80 @@ function validateConfig(configuration) {
 }
 
 /**
- * Keep original selector branches whose positive class context can occur here.
+ * Test whether any branch of a selector list can match the first viewport.
  *
  * Negated classes do not require a matching element. Functional pseudo-class
  * internals remain conservative: an unknown OR/relative selector must not be
  * mistaken for a required positive class. A missing class outside that function
- * can still prove the complete branch inactive. Parse uncertainty keeps the
- * original selector; declarations and branch order are never rewritten.
+ * can still prove that branch inactive. Keep the whole list if any branch can
+ * match or parsing is uncertain. Removing a branch can change the browser's
+ * validation of the list and the specificity of nested rules.
  *
  * @param {string} selector Original comma-separated native selector list.
  * @param {Object} configuration Validated explicit header configuration.
- * @return {string} Retained branches, or an empty string when none can match.
+ * @return {boolean} Whether the original rule must be kept.
  * @since 2026-11-02
  */
-function headerSelectors(selector, configuration) {
-	var kept = [];
+function hasHeaderSelector(selector, configuration) {
 	var classes = new Set(configuration.classes);
 	/**
-	 * Inspect native selector segments without splitting functional commas.
+	 * Check whether every required class is in the viewport inventory.
 	 *
-	 * @param {Object} selectors Native selector-parser root.
-	 * @return {void}
+	 * @param {Object} segment Native selector branch.
+	 * @return {boolean} Whether the original branch can match.
 	 * @since 2026-11-02
 	 */
-	function inspectSelectors(selectors) {
+	function inspectSegment(segment) {
+		var supported = true;
 		/**
-		 * Preserve one branch only when every known positive class is supported.
+		 * Evaluate class nodes outside functional pseudo-class contexts.
 		 *
-		 * @param {Object} segment Native selector branch.
+		 * @param {Object} node Native class selector node.
 		 * @return {void}
 		 * @since 2026-11-02
 		 */
-		function inspectSegment(segment) {
-			var supported = true;
-			/**
-			 * Evaluate class nodes outside functional pseudo-class contexts.
-			 *
-			 * @param {Object} node Native class selector node.
-			 * @return {void}
-			 * @since 2026-11-02
-			 */
-			function inspectClass(node) {
-				// Parser 2 preserves CSS escapes in value; do not guess a decoded class.
-				if (/\\/.test(node.value)) {
+		function inspectClass(node) {
+			// Do not guess the meaning of an escape still present in the parsed value.
+			if (/\\/.test(node.value)) {
+				return;
+			}
+			var parent = node.parent;
+			while (parent && parent !== segment) {
+				if (parent.type === 'pseudo' && parent.nodes && parent.nodes.length) {
 					return;
 				}
-				var parent = node.parent;
-				while (parent && parent !== segment) {
-					if (parent.type === 'pseudo' && parent.nodes && parent.nodes.length) {
-						return;
-					}
-					parent = parent.parent;
-				}
-				/**
-				 * Match only the explicitly configured native class families.
-				 *
-				 * @param {string} prefix Supported class-family prefix.
-				 * @return {boolean} Whether this positive class belongs to the family.
-				 * @since 2026-11-02
-				 */
-				function matchesPrefix(prefix) {
-					return node.value.indexOf(prefix) === 0;
-				}
-				if (!classes.has(node.value) && !configuration.prefixes.some(matchesPrefix)) {
-					supported = false;
-				}
+				parent = parent.parent;
 			}
-			segment.walkClasses(inspectClass);
-			if (supported) {
-				kept.push(segment.toString());
+			/**
+			 * Match only the explicitly configured native class families.
+			 *
+			 * @param {string} prefix Supported class-family prefix.
+			 * @return {boolean} Whether this positive class belongs to the family.
+			 * @since 2026-11-02
+			 */
+			function matchesPrefix(prefix) {
+				return node.value.indexOf(prefix) === 0;
+			}
+			if (!classes.has(node.value) && !configuration.prefixes.some(matchesPrefix)) {
+				supported = false;
 			}
 		}
-		selectors.each(inspectSegment);
+		segment.walkClasses(inspectClass);
+		return supported;
 	}
 	try {
-		selectorParser(inspectSelectors).processSync(selector);
+		return selectorParser().astSync(selector).some(inspectSegment);
 	} catch (error) {
-		return selector;
+		return true;
 	}
-	return kept.join(',');
 }
 
 /**
- * Preserve original wrappers/order while excluding proven inactive branches.
+ * Preserve selector lists and cascade order while removing inactive rules.
  *
  * Font faces, keyframes and unknown at-rules remain intact at this stage. Only
- * conditional and layer blocks recurse; ordering statements remain byte-preserved.
+ * conditional and layer blocks recurse. Even an empty named layer establishes
+ * precedence for later rules in that layer, including in the full stylesheet.
  *
  * @param {Object} container Native PostCSS root or media/supports container.
  * @param {Object} configuration Validated explicit header configuration.
@@ -148,15 +136,13 @@ function filterRules(container, configuration) {
 	 */
 	function filterNode(node) {
 		if (node.type === 'rule') {
-			var selector = headerSelectors(node.selector, configuration);
-			if (selector) {
-				node.selector = selector;
-			} else {
+			if (!hasHeaderSelector(node.selector, configuration)) {
 				node.remove();
 			}
 		} else if (node.type === 'atrule' && node.nodes && /^(media|supports|layer|container)$/i.test(node.name)) {
 			filterRules(node, configuration);
-			if (!node.nodes || !node.nodes.length) {
+			var namedLayer = /^layer$/i.test(node.name) && node.params.trim() !== '';
+			if (!node.nodes.length && !namedLayer) {
 				node.remove();
 			}
 		}

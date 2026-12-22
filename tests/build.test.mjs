@@ -172,6 +172,16 @@ test('critical extraction filters nested layer rules but preserves uncertain con
 	assert.ok(responsive.includes('display:flex'), 'Bootstrap 6 responsive class syntax survives discovery and selector filtering.');
 });
 
+test('critical extraction preserves the cascade of grouped selectors and named layers', () => {
+	const config = {...require('../assets/manifest.json').performance.critical, classes: ['visible', 'anchor'], prefixes: []};
+	const nested = '.visible,.excluded#absent{& .anchor{position:relative}}.visible .anchor{position:static}';
+	assert.equal(deriveCritical(nested + '.excluded{display:none}', 'fixture.css', config), nested);
+
+	const layers = '@layer first{.excluded{display:none}}@layer second{.anchor{position:static}}@layer first{.anchor{position:relative}}';
+	const expected = '@layer first{}@layer second{.anchor{position:static}}@layer first{.anchor{position:relative}}';
+	assert.equal(deriveCritical(layers, 'fixture.css', config), expected);
+});
+
 /** Wait for an observed output contract, with a bounded failure rather than a timing assumption. */
 async function until(predicate, timeout = 15000) {
 	const start = Date.now();

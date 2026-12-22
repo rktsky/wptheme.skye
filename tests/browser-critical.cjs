@@ -118,6 +118,14 @@ async function run() {
 					return {x:box.x, y:box.y, width:box.width, height:box.height, font:getComputedStyle(heading).fontSize, footer:document.querySelector('footer').getBoundingClientRect().top, viewport:innerHeight};
 				});
 				assert.ok(before.footer >= before.viewport, 'The controlled viewport excludes arbitrary footer content.');
+				const opener = page.locator('[data-skye-navigation-open]');
+				if (width === 390) {
+					assert.ok(await opener.isVisible(), 'The real mobile opener is visible with its complete CSS pending.');
+					assert.ok(await opener.locator('.skye-navigation-icon').evaluate(icon => icon.children.length === 3 && Array.from(icon.children).every(stroke =>
+						stroke.offsetParent === icon && getComputedStyle(stroke).position === 'absolute'
+					)), 'Pending complete CSS does not remove the navigation icon containing block.');
+					result.checks += 2;
+				}
 				if (width === 1440) {
 					const positions = await page.locator('.navbar-nav > li').evaluateAll(items => items.map(item => item.getBoundingClientRect().y));
 					assert.ok(positions.every(y => Math.abs(y - positions[0]) < 1), 'Visible desktop siblings occupy one horizontal row, not merely a flex container.');

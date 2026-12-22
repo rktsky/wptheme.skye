@@ -12,6 +12,23 @@ const engine = process.env.SKYE_BROWSER || 'chromium';
 const output = path.join(root, '.git/runtime/browser-' + engine);
 fs.mkdirSync(output, {recursive: true});
 
+/** Check the actual reference box of the three absolutely positioned icon strokes. */
+async function assertNavigationIcon(control, label) {
+	const strokes = await control.locator('.skye-navigation-icon').evaluate(icon => {
+		const bounds = icon.getBoundingClientRect();
+		return Array.from(icon.children, stroke => {
+			const box = stroke.getBoundingClientRect();
+			return {
+				anchored: getComputedStyle(stroke).position === 'absolute' && stroke.offsetParent === icon,
+				fits: box.width > 0 && box.height > 0 && box.left >= bounds.left - 1 && box.right <= bounds.right + 1 &&
+					box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1,
+			};
+		});
+	});
+	assert.equal(strokes.length, 3, label + ' has three icon strokes');
+	assert.ok(strokes.every(stroke => stroke.anchored && stroke.fits), label + ' positions each stroke inside its own icon: ' + JSON.stringify(strokes));
+}
+
 async function run() {
 	const options = {headless: true};
 	if (process.env.SKYE_BROWSER_EXECUTABLE) options.executablePath = process.env.SKYE_BROWSER_EXECUTABLE;
@@ -38,6 +55,32 @@ async function run() {
 				const dimensions = await page.evaluate(() => ({width: innerWidth, scroll: document.documentElement.scrollWidth, height: document.querySelector('main').getBoundingClientRect().height}));
 				assert.ok(dimensions.scroll <= dimensions.width + 1, name + ' has no horizontal overflow at ' + width);
 				assert.ok(dimensions.height > 0, name + ' content remains visible');
+				if (width < 1200) {
+					const opener = page.locator('[data-skye-navigation-open]');
+					assert.ok(await opener.isVisible(), name + ' exposes the default navigation opener at ' + width);
+					await assertNavigationIcon(opener, name + ' navigation opener at ' + width);
+					result.checks += 3;
+				}
+				if (name === 'long-content') {
+					const title = await page.locator('.page-header h1').evaluate(async heading => {
+						await document.fonts.ready;
+						const header = heading.closest('.page-header');
+						const bounds = header.getBoundingClientRect();
+						const style = getComputedStyle(header);
+						const range = document.createRange();
+						range.selectNodeContents(heading);
+						const fragments = Array.from(range.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0);
+						return {
+							left: bounds.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+							right: bounds.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+							fragments: fragments.map(({left, right, top}) => ({left, right, top})),
+						};
+					});
+					const lines = new Set(title.fragments.map(fragment => Math.round(fragment.top))).size;
+					assert.ok(lines >= (width === 320 ? 2 : 1), 'the long title has the required text lines at ' + width);
+					assert.ok(title.fragments.every(fragment => fragment.left >= title.left - 1 && fragment.right <= title.right + 1), 'each title line fits its header content area at ' + width + ': ' + JSON.stringify(title));
+					result.checks += 2;
+				}
 				if (name === 'protected') assert.ok(!(await page.locator('main').innerText()).includes('PRIVATE_FIXTURE_MARKER'), 'password-protected content is not exposed');
 				if (name === 'blocks') assert.ok((await page.locator('main').innerText()).includes('Previously saved block content still renders.'), 'saved blocks survive classic editor policy');
 				result.cases.push({name, width, status: response.status()});
@@ -54,13 +97,14 @@ async function run() {
 				const dialog = page.locator('[data-skye-navigation-dialog]');
 				const inlineScroll = await page.evaluate(() => ({html: document.documentElement.style.overflow, body: document.body.style.overflow}));
 				await page.evaluate(() => { window.skyeOriginalBrand = document.querySelector('[data-skye-navigation-brand-for]'); });
-				await toggle.click();
+				await toggle.press('Enter');
 				await page.waitForFunction(() => document.querySelector('[data-skye-navigation-dialog]').open);
 				assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'native opener exposes the expanded state');
 				assert.equal(await dialog.evaluate(element => element.matches(':modal')), true, 'navigation uses the real native modal top layer');
 				assert.equal(await page.locator('.skye-navigation-dialog-links a[href]').first().evaluate(element => document.activeElement === element), true, 'the first actual menu destination receives focus');
 				assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden', 'the actual background is scroll locked');
 				assert.equal(await dialog.locator('[data-skye-navigation-brand-for]').evaluate(element => element === window.skyeOriginalBrand), true, 'the same brand node moves into the modal without duplicate IDs');
+				await assertNavigationIcon(dialog.locator('[data-skye-navigation-close]'), 'navigation closer at ' + width);
 				const destinations = dialog.locator('a[href],button:not([disabled])');
 				await destinations.last().focus();
 				await page.keyboard.press('Tab');
@@ -84,7 +128,7 @@ async function run() {
 				assert.equal(await page.locator('#simple-content').evaluate(element => document.activeElement === element), true, 'native WordPress fragment link arrives at its focused section');
 				assert.ok(page.url().endsWith('#simple-content'), 'fragment navigation retains native address/history semantics');
 				assert.equal(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(element => element.id); return ids.length === new Set(ids).size; }), true, 'desktop, modal and fallback DOM IDs are globally unique');
-				result.checks += 15;
+				result.checks += 17;
 			} else if (await page.locator('button[data-bs-toggle="drawer"]').count() && await page.locator('button[data-bs-toggle="drawer"]').isVisible()) {
 				const toggle = page.locator('button[data-bs-toggle="drawer"]');
 				await page.evaluate(() => {
@@ -116,13 +160,16 @@ async function run() {
 			result.checks += 4;
 			await context.close();
 		}
-		const nojs = await browser.newContext({javaScriptEnabled: false, viewport: {width: 390, height: 844}});
+		const nojs = await browser.newContext({javaScriptEnabled: false, viewport: {width: 390, height: 844}, reducedMotion: 'reduce'});
 		await nojs.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
 		const page = await nojs.newPage();
 		await page.goto(origin + '/', {waitUntil: 'networkidle'});
 		const fallback = page.locator('[data-skye-navigation-fallback]');
-		await fallback.locator('summary').click();
+		const summary = fallback.locator('summary');
+		await assertNavigationIcon(summary, 'closed no-JavaScript navigation summary');
+		await summary.press('Enter');
 		assert.ok(await fallback.getByRole('link').count() >= 4, 'opened native no-JS navigation exposes every destination');
+		await assertNavigationIcon(summary, 'open no-JavaScript navigation summary');
 		await page.screenshot({path: path.join(output, 'no-js-navigation-open-390.png'), fullPage: true});
 		const childLink = fallback.locator('.sub-menu').getByRole('link', {name: 'A child page', exact: true});
 		await childLink.click({timeout: 5000});
@@ -135,7 +182,7 @@ async function run() {
 		await fallback.getByRole('link', {name: 'About the fixture', exact: true}).click();
 		assert.ok(page.url().includes('page_id=' + data.about), 'no-JS parent navigation works');
 		await page.screenshot({path: path.join(output, 'no-js-390.png'), fullPage: true});
-		result.checks += 4;
+		result.checks += 8;
 		await nojs.close();
 		const nojsDesktop = await browser.newContext({javaScriptEnabled: false, viewport: {width: 1440, height: 900}});
 		await nojsDesktop.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
