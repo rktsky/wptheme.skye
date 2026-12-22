@@ -9,7 +9,18 @@ get_component( 'posts', 'element', array( 'article' => skye_post_model( get_the_
 $html = skye_component_html( 'navigation/toggle', false, array( 'label' => $label ) );
 ```
 
-Der Loader erhält Ein-/Zweiargumentaufrufe, Kindtheme-Overrides und den Fallback `components/name/name.php`. Neue Daten werden ausdrücklich im dritten Array übergeben. Er übernimmt keinen lokalen Aufruferscope. `name`, `second`, `args` und `template` sind reserviert und können durch `extract(..., EXTR_SKIP)` nicht überschrieben werden. Pfadbestandteile dürfen Buchstaben, Zahlen, Bindestriche und Unterstriche enthalten; absolute Pfade, `..`, Dateiendungen und andere Steuerzeichen gelangen nicht zum Resolver. Fehlende Komponenten liefern `false`, der gepufferte Adapter eine leere Zeichenkette. Renderfehler werden nach Wiederherstellung der Ausgabepuffer weitergereicht.
+Der Loader erhält Ein-/Zweiargumentaufrufe, Kindtheme-Overrides und den Fallback `components/name/name.php`. Neue Daten werden ausdrücklich im dritten Array übergeben. Er übernimmt keinen lokalen Aufruferscope. Pfadbestandteile dürfen Buchstaben, Zahlen, Bindestriche und Unterstriche enthalten. Absolute Pfade, `..`, Dateiendungen und andere Steuerzeichen gelangen nicht zum Resolver. Fehlende Komponenten oder ungültige Argumente liefern `false`, der gepufferte Adapter eine leere Zeichenkette. Renderfehler werden nach Wiederherstellung der Ausgabepuffer weitergereicht.
+
+`name`, `second`, `args` und `template` sind auf der obersten Kontextebene
+reserviert. Der Loader bricht bei einem solchen Schlüssel vor der Templatesuche
+ab, auch wenn der Wert `null` ist. Bisher konnte beispielsweise `name` beim
+Extrahieren übersprungen werden, sodass das Template den Komponentenpfad als
+Linktext ausgab. Gib einen Klartext-Linktitel als `label` oder als Eigenschaft
+eines Modells weiter. Verschachtelte Schlüssel wie `$link['name']` bleiben
+zulässig. Prüfe bei der Projektübernahme die tatsächlich gerenderte
+Beschriftung zusammen mit `href`, auch für Kindtheme-Overrides.
+[PHP-Kontextextraktion](https://www.php.net/manual/en/function.extract.php) ·
+[WordPress-Templatesuche](https://developer.wordpress.org/reference/functions/locate_template/).
 
 Der Loadervertrag garantiert weiterhin die alte Aufrufform, aber nicht die impliziten globalen Datenverträge der früheren News-/Website-Komponenten. Modelle tragende Komponenten bekommen jetzt die dokumentierten kleinen Argumente:
 

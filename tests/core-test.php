@@ -172,10 +172,20 @@ try {
 	CoreFixture::$primary = 999;
 	core_check( 23 === get_primary_taxonomy_id( 7, 'category' ), 'An unassigned primary term cannot override the native fallback.' );
 
-	file_put_contents( CoreFixture::$child . '/components/probe/probe.php', '<?php echo $value; echo isset( $stale ) ? "LEAK" : ""; echo $name === "probe" ? "SAFE" : "REPLACED";' );
+	file_put_contents( CoreFixture::$child . '/components/probe/probe.php', '<?php echo $value; echo isset( $stale ) ? "LEAK" : "";' );
 	$stale = 'Caller-only secret';
-	$reserved_context = array( 'value' => 'zero', 'name' => 'replace', 'template' => '/tmp/replace' );
-	core_check( 'zeroSAFE' === skye_component_html( 'probe', false, $reserved_context ), 'Child override resolves with explicit data and reserved loader names.' );
+	core_check( 'zero' === skye_component_html( 'probe', false, array( 'value' => 'zero' ) ), 'Child override resolves with explicit data and no caller locals.' );
+	file_put_contents( CoreFixture::$child . '/components/probe/link.php', '<?php if ( isset( $label ) ) : ?><a href="<?php echo esc_url( $link["url"] ); ?>"><?php echo esc_html( $label ); ?></a><?php else : ?><a href="<?php echo esc_url( $link["url"] ); ?>"><?php echo esc_html( $name ); ?></a><?php endif;' );
+	$link = array( 'name' => 'Nested model name', 'url' => '/catalogue/' );
+	core_check( '<a href="/catalogue/">Models &amp; prices</a>' === skye_component_html( 'probe', 'link', array( 'link' => $link, 'label' => 'Models & prices' ) ), 'The real loader outputs the explicit escaped label and link destination and permits nested model keys.' );
+	$invalid_link_context = array( 'link' => $link, 'name' => 'Models & prices' );
+	ob_start();
+	$result = get_component( 'probe', 'link', $invalid_link_context );
+	core_check( '' === ob_get_clean() && $result === false, 'A reserved link label cannot render the loader path as public text.' );
+	foreach ( array( 'name', 'second', 'args', 'template' ) as $key ) {
+		$lookups = core_calls( 'locate_template' );
+		core_check( '' === skye_component_html( 'probe', 'link', array( 'link' => $link, $key => null ) ) && $lookups === core_calls( 'locate_template' ), 'A reserved top-level key, even when null, refuses rendering before any template lookup.' );
+	}
 	core_check( '' === skye_component_html( '../probe', false, array( 'value' => 'bad' ) ), 'Component traversal is rejected before native resolution.' );
 	core_check( '' === skye_component_html( 'missing' ), 'Missing components return an empty string without public diagnostics.' );
 	file_put_contents( CoreFixture::$child . '/components/probe/fail.php', '<?php echo "partial"; throw new RuntimeException("component failure");' );
@@ -334,7 +344,7 @@ try {
 	core_check( 0 === core_calls( 'set_transient' ), 'Native rendering does not create persistent presentation transients.' );
 	echo 'Core regression passed (' . $checks . ' checks; ACF ' . ( defined( 'SKYE_CORE_WITHOUT_ACF' ) ? 'absent' : 'present' ) . ").\n";
 } finally {
-	foreach ( array( '/components/probe/probe.php', '/components/probe/fail.php', '/templates/book.php', '/views/book/archive.php' ) as $file ) {
+	foreach ( array( '/components/probe/probe.php', '/components/probe/link.php', '/components/probe/fail.php', '/templates/book.php', '/views/book/archive.php' ) as $file ) {
 		if ( is_file( CoreFixture::$child . $file ) ) {
 			unlink( CoreFixture::$child . $file );
 		}

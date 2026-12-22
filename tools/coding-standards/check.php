@@ -33,6 +33,9 @@ function skye_check_context_keys( $expression ) {
 			if ( $item && $item->key instanceof PhpParser\Node\Scalar\String_ ) {
 				$keys[] = $item->key->value;
 			}
+			if ( $item && $item->unpack ) {
+				$keys = array_merge( $keys, skye_check_context_keys( $item->value ) );
+			}
 		}
 	} elseif ( $expression instanceof PhpParser\Node\Expr\FuncCall && $expression->name instanceof PhpParser\Node\Name && in_array( strtolower( $expression->name->toString() ), array( 'array_filter', 'array_merge' ), true ) ) {
 		foreach ( $expression->args as $argument ) {
@@ -134,9 +137,14 @@ foreach ( $paths as $relative => $path ) {
 		if ( $production && 'get_defined_vars' === $name ) {
 			$errors[] = $relative . ':' . $call->getStartLine() . ': pass explicit context instead of caller scope';
 		}
-		if ( in_array( $name, array( 'get_component', 'skye_component_html' ), true ) && isset( $call->args[2] ) ) {
-			foreach ( array_intersect( skye_check_context_keys( $call->args[2]->value ), array( 'name', 'second', 'args', 'template' ) ) as $key ) {
-				$errors[] = $relative . ':' . $call->getStartLine() . ': reserved component context key ' . $key;
+		if ( in_array( ltrim( $name, '\\' ), array( 'get_component', 'skye_component_html' ), true ) ) {
+			foreach ( $call->args as $index => $argument ) {
+				if ( ! $argument instanceof PhpParser\Node\Arg || ( $argument->name ? 'args' !== $argument->name->toString() : 2 !== $index ) ) {
+					continue;
+				}
+				foreach ( array_intersect( skye_check_context_keys( $argument->value ), array( 'name', 'second', 'args', 'template' ) ) as $key ) {
+					$errors[] = $relative . ':' . $call->getStartLine() . ': reserved component context key ' . $key;
+				}
 			}
 		}
 	}

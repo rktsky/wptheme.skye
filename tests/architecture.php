@@ -71,6 +71,7 @@ function example( $value ) {
 }
 PHP;
 	file_put_contents( $root . '/lib/model.php', $good );
+	file_put_contents( $root . '/components/valid.php', '<?php /** Render a named presentation context with a nested name. */ get_component( "card", args: array( "link" => array( "name" => "Visible name" ) ) );' );
 	$result = architecture_run( $root );
 	if ( 0 !== $result['status'] ) {
 		throw new RuntimeException( 'Valid source was rejected: ' . $result['output'] );
@@ -80,6 +81,8 @@ PHP;
 		array( $good, 'declarations belong in lib/' ),
 		array( '<?php /** Display fixture. */ update_post_meta( 1, "field", "value" );', 'update_post_meta belongs in lib/' ),
 		array( '<?php /** Display fixture. */ get_component( "card", false, array( "template" => "foreign" ) );', 'reserved component context key template' ),
+		array( '<?php /** Display fixture. */ \get_component( "card", args: [ "name" => "Link label" ] );', 'reserved component context key name' ),
+		array( '<?php /** Display fixture. */ skye_component_html( "card", false, [ ...[ "args" => null ] ] );', 'reserved component context key args' ),
 		array( '<?php echo "<div>Raw markup</div>";', 'file purpose header is required' ),
 		array( '<?php /** Display fixture. */ ?>' . '<style>body{color:red}</style>', 'inline styling or behavior belongs in assets/' ),
 	);

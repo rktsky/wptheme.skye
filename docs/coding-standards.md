@@ -36,7 +36,10 @@ Komponenten ausschliesslich mit get_component() laden. Bestehende Ein- und
 Zweiargumentaufrufe sowie Child-Theme-Overrides erhalten. Benötigte Daten als
 kleines ausdrückliches Array im dritten Argument übergeben. Keine implizite
 Scope-Weitergabe, kein get_defined_vars(), keine vollständigen Objektgraphen
-oder Geheimnisse. name, second, args und template bleiben reserviert.
+oder Geheimnisse. Die obersten Kontextschlüssel `name`, `second`, `args` und
+`template` sind reserviert und führen zur Ablehnung des Aufrufs. Namen können
+in einem Modell verschachtelt oder als eindeutiges Feld wie `label` übergeben
+werden.
 Optionale Werte mit ausdrücklichen Defaults behandeln; ein vorausgesetzter
 Schlüssel darf beim Filtern nicht wegen null verschwinden. Gemeinsame
 Ergebnisse vor dem Rendering berechnen, nicht durch Scope-Rückschreiben.

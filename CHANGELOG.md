@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Der Komponentenlader lehnt reservierte Schlüssel im übergebenen Kontext ab. Bestehende Aufrufe mit `name`, `second`, `args` oder `template` auf der obersten Kontextebene müssen auf ein eindeutiges Feld wie `label` oder auf ein verschachteltes Modell wechseln.
+
 ## 3.5.2
 
 - Skye übergibt Komponenten die passenden ACF-Zeilenwerte, wenn deaktivierte Zeilen Lücken hinterlassen und das Flexible-Content-Feld vor der Ausgabe formatiert gelesen wurde.

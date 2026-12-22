@@ -4,13 +4,14 @@
 /**
  * Render a child-overridable component with an isolated explicit context.
  *
- * One- and two-argument legacy calls remain valid. Local loader names cannot be
- * overwritten, and unsafe relative paths never reach the template resolver.
+ * One- and two-argument legacy calls remain valid. Invalid paths and reserved
+ * top-level context keys are rejected before resolution so loader locals cannot
+ * appear in place of caller-supplied values such as a link label.
  *
  * @since 2018-09-05
  * @param string $name Component path relative to components/.
  * @param string|false $second Optional legacy subcomponent name.
- * @param array $args Small named presentation context; reserved keys are ignored.
+ * @param array $args Explicit presentation context without reserved top-level keys.
  * @return bool Whether a valid component was found and rendered.
  */
 function get_component( $name, $second = false, array $args = array() ) {
@@ -21,6 +22,9 @@ function get_component( $name, $second = false, array $args = array() ) {
 		$name .= '/' . $second;
 	}
 	if ( ! preg_match( '~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$~D', $name ) ) {
+		return false;
+	}
+	if ( array_intersect_key( $args, array( 'name' => true, 'second' => true, 'args' => true, 'template' => true ) ) ) {
 		return false;
 	}
 	$template = locate_template( array( 'components/' . $name . '.php' ), false, false );
@@ -45,7 +49,7 @@ function get_component( $name, $second = false, array $args = array() ) {
  * @param string $name Component name relative to components/.
  * @param string|false $second Optional subcomponent name.
  * @param array $args Explicit named presentation context.
- * @return string Rendered markup, or an empty string for a missing component.
+ * @return string Rendered markup, or an empty string for invalid input or a missing component.
  * @throws Throwable Propagates a component failure after cleaning its buffers.
  */
 function skye_component_html( $name, $second = false, array $args = array() ) {
