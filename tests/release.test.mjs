@@ -102,7 +102,7 @@ test('clean HEAD export ships only verified current assets and licenses', {timeo
 	const output = path.join(temporary, 'release-' + releaseVersion);
 	const result = await release({root, output});
 	assert.equal(result.revision, revision);
-	assert.equal(result.bootstrap, '6.0.0-alpha.1');
+	assert.equal(result.bootstrap, '6.0.0-alpha.2');
 	assert.equal(await fs.readFile(path.join(output, 'README.md'), 'utf8'), 'Committed release fixture.\n');
 	for (const item of ['tests', 'tools', 'docs', 'assets', 'node_modules', '.git', 'package.json', 'package-lock.json', '.gitattributes']) {
 		await assert.rejects(fs.lstat(path.join(output, item)), {code: 'ENOENT'});
