@@ -46,6 +46,25 @@ $protected = skye_fixture_post( 'fixture-protected', array( 'post_type' => 'page
 $article = skye_fixture_post( 'fixture-post', array( 'post_type' => 'post', 'post_title' => 'A native article', 'post_content' => '<p>A real native article with comments and pagination.</p>' ) );
 $blocks = skye_fixture_post( 'fixture-blocks', array( 'post_type' => 'post', 'post_title' => 'Existing block content', 'post_content' => '<!-- wp:paragraph --><p>Previously saved block content still renders.</p><!-- /wp:paragraph -->' ) );
 $longtext = skye_fixture_post( 'fixture-long', array( 'post_type' => 'page', 'post_title' => str_repeat( 'A longer readable heading ', 5 ), 'post_content' => '<p>Reference: ' . str_repeat( 'LongReference0123456789', 12 ) . '</p><p>Long content must wrap within a narrow layout.</p>' ) );
+$term = get_term_by( 'slug', 'skye-fixture-term', 'category' );
+if ( ! $term ) {
+	$inserted = wp_insert_term( 'Skye fixture term', 'category', array( 'slug' => 'skye-fixture-term' ) );
+	if ( is_wp_error( $inserted ) ) {
+		throw new RuntimeException( $inserted->get_error_message() );
+	}
+	$term = get_term( (int) $inserted['term_id'], 'category' );
+}
+if ( ! $term instanceof WP_Term ) {
+	throw new RuntimeException( 'The native fixture category could not be read.' );
+}
+$assigned = wp_set_object_terms( $article, array( $term->term_id ), 'category' );
+if ( is_wp_error( $assigned ) ) {
+	throw new RuntimeException( $assigned->get_error_message() );
+}
+// Core-only fixture for the storage shape of an imported ACF field and its reference.
+update_term_meta( $term->term_id, 'skye_fixture_term_value', array( '0', 'fixture-choice' ) );
+update_term_meta( $term->term_id, '_skye_fixture_term_value', 'field_skye_fixture_term_value' );
+update_term_meta( $term->term_id, 'skye_fixture_term_empty', '' );
 update_option( 'show_on_front', 'page' );
 update_option( 'page_on_front', $home );
 $menu = wp_get_nav_menu_object( 'Fixture navigation' );

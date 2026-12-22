@@ -47,6 +47,14 @@ foreach ( array( 'post', 'page', 'skye_fixture_type' ) as $type ) {
 }
 $article = get_page_by_path( 'fixture-post', OBJECT, 'post' );
 skye_site_check( false === use_block_editor_for_post( $article ), 'Existing native post uses classic editing' );
+$term = get_term_by( 'slug', 'skye-fixture-term', 'category' );
+skye_site_check( $term instanceof WP_Term && 'Skye fixture term' === $term->name, 'The fixture category resolves as a native WP_Term.' );
+$assigned = wp_get_object_terms( $article->ID, 'category', array( 'fields' => 'ids' ) );
+skye_site_check( array( $term->term_id ) === $assigned, 'The native article has the exact expected category assignment.' );
+$term_value = array( '0', 'fixture-choice' );
+skye_site_check( $term_value === get( 'skye_fixture_term_value', $term ) && $term_value === get( 'skye_fixture_term_value', 'term_' . $term->term_id ), 'Both Skye term identities read the exact raw array, including its zero string.' );
+skye_site_check( 'field_skye_fixture_term_value' === get_term_meta( $term->term_id, '_skye_fixture_term_value', true ), 'Native term metadata retains the exact fixture field reference.' );
+skye_site_check( metadata_exists( 'term', $term->term_id, 'skye_fixture_term_empty' ) && '' === get( 'skye_fixture_term_empty', $term ), 'An intentionally empty term value remains stored.' );
 skye_site_check( false === wp_use_widgets_block_editor(), 'Native widget manager remains classic' );
 if ( class_exists( 'Classic_Editor' ) ) {
 	$editors = apply_filters( 'classic_editor_enabled_editors_for_post', array( 'classic_editor' => true, 'block_editor' => true ), $article );
