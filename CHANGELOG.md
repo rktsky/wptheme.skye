@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 3.5.1
 
 - Bootstrap 6.0.0-alpha.2 und Terser 5.51.4 beheben die drei Meldungen aus dem npm-Audit.
 - Der CSS-Selektorparser verwendet die korrigierte Version 7.1.8.
@@ -8,8 +8,12 @@
 - Der Browserlauf ohne JavaScript öffnet auf schmalen Viewports einen Untermenülink und prüft die tatsächliche Zielseite.
 - Die Projektabnahme prüft bei ACF-Taxonomien auch gespeicherte Werte und Feldreferenzen. Für Gravity Forms sind getrennte WEBFORM-Prüffälle und die einmalige Weiterverarbeitung aktiver Einträge beschrieben.
 - Skyes WebP-Ausgabe und Preload lassen responsive WordPress-WebP-Grössen für denselben Bildausschnitt im Einsatz.
+- Die Projektabnahme erfasst auch den Cachevergleich über PHP-FPM, den Zugriffsschutz mit Members, die Formularwährung, eingebettete PDF-Schriften und die Bildausgabe nach Änderungen im Editor.
 
-## 3.5.0
+3.5.1 enthält den folgenden Entwicklungsstand von 3.5.0. Die Hinweise zur
+Übernahme gelten für den Wechsel von 3.4.1 auf 3.5.1.
+
+## 3.5.0 – vorbereiteter Quellstand
 
 - Gemeinsame Quellenwahl für Classic Editor und ACF-Baukasten. Beide Entwürfe behalten ihre nativen Speicherwege; der Controller erhält ungespeicherte Inputs und synchronisiert vorhandene TinyMCE-Instanzen. Die eng begrenzte inaktive Validierung verwendet das geprüfte ACF-PRO-6.8.11-Profil ohne Fehlerreset oder Vendoränderung.
 - Automatische Yoast-Kopplung an die bereite Quellenwahl. Der originale ACF-Collector bleibt erhalten; semantische Projektionen sind zusätzlich möglich. Keine Score-Schreibzugriffe. Die PHP-Projektion kann Yoasts Bildsuche beeinflussen; Social-Bildprioritäten werden im Projekt geprüft.

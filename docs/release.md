@@ -9,7 +9,7 @@ node --version # v14.21.3
 npm --version # 6.14.18
 npm ci --ignore-scripts
 npm audit --audit-level=moderate
-node tools/release.mjs /absoluter/existierender/elternordner/skye-3.5.0
+node tools/release.mjs /absoluter/existierender/elternordner/skye-release
 ```
 
 Der Zielordner darf noch nicht existieren und muss ausserhalb des Quellcheckouts liegen. Das Programm baut den normalen Assetstand, prüft den unveränderten Gitstand nochmals und exportiert den erfassten Commit über `git archive` in ein temporäres Verzeichnis. Es schreibt keine ZIP-Datei und veröffentlicht oder installiert nichts. Nach abgeschlossener Prüfung wird das vorbereitete Verzeichnis an den Zielpfad verschoben. Vorhandene Ziele werden abgelehnt; ein Fehler entfernt ausschliesslich das vom Programm angelegte temporäre Verzeichnis.
