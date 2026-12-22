@@ -4,7 +4,7 @@ Skye 3 ist eine neue Hauptversion. Änderungen in einer Entwicklungsableitung ü
 
 ## Bootstrap 6 Alpha und Build
 
-Skye 3 verwendet Bootstrap `6.0.0-alpha.1`. Der Build nutzt dessen originales CSS-Modul-/Layer-System und die benötigten originalen Drawer-/Menu-Daten-APIs. Eigene SASS-Dateien bleiben erhalten; Bootstrap-5-Variablen, Imports, Utilities und Collapse-/Dropdown-Markup sind keine unverändert gültigen Bootstrap-6-Verträge. In eigenen Komponenten die tatsächlichen Alpha-Dokumentationen und generierten Assets prüfen. Abhängigkeiten werden unverändert aus den gelockten Paketen gebaut, nicht im Vendor-Code korrigiert.
+Skye 3 verwendet Bootstrap 6 Alpha. Die genaue Version steht im Lockfile. Der Build nutzt dessen originales CSS-Modul-/Layer-System und die benötigten originalen Drawer-/Menu-Daten-APIs. Eigene SASS-Dateien bleiben erhalten; Bootstrap-5-Variablen, Imports, Utilities und Collapse-/Dropdown-Markup sind keine unverändert gültigen Bootstrap-6-Verträge. In eigenen Komponenten die tatsächlichen Alpha-Dokumentationen und generierten Assets prüfen. Abhängigkeiten werden unverändert aus den gelockten Paketen gebaut, nicht im Vendor-Code korrigiert.
 
 Gulp/Bower/JSCS/JSHint/Travis und das alte Roots-Regelwerk wurden ersetzt. Build und Watch bleiben auf CentOS 7 mit Node 14.21.3/npm 6.14.18 ausführbar. Die Versionen stehen in `.nvmrc` und im Paketmanifest; `npm ci --ignore-scripts` und `npm run build` ersetzen die alte Installationsfolge. Die frühere nicht existierende `gulp translate`-Anweisung wurde entfernt. Übersetzbare Strings bleiben bei WordPress; ein Projekt, das einen POT-Export benötigt, verwendet den dafür vorgesehenen WP-CLI-i18n-Befehl separat.
 

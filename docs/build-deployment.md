@@ -50,13 +50,26 @@ Watch beobachtet Assets, Buildwerkzeuge und die im Manifest genannten PHP-Quelle
 
 ## Abhängigkeiten
 
-Direkte Buildpakete sind exakt im Lockfile gebunden. Bootstrap ist auf `6.0.0-alpha.1` festgelegt; öffentliche V6-APIs, Klassen und CSS-Tokens ersetzen die alten V5-Annahmen. Die Alpha-Schnittstellen können sich noch ändern; Updates brauchen erneut Menü-, Formular-, Build- und Browserregressionen. Vorhandene V5-Projektinhalte müssen nach der Migration geprüft werden.
+Direkte Buildpakete sind exakt im Lockfile gebunden. Bootstrap ist auf `6.0.0-alpha.2` festgelegt; öffentliche V6-APIs, Klassen und CSS-Tokens ersetzen die alten V5-Annahmen. Die Alpha-Schnittstellen können sich noch ändern; Updates brauchen erneut Menü-, Formular-, Build- und Browserregressionen. Vorhandene V5-Projektinhalte müssen nach der Migration geprüft werden.
 
-Bootstrap und Font Awesome Free liefern UI und Icons. Sass 1.99.0 kompiliert die Styles synchron; Rollup 2.80.0 und Terser 5.51.2 bündeln und verkleinern die Browserprogramme. Lightning CSS 1.31.1 übernimmt Prefixing und Minifizierung, die PostCSS-Parser leiten Mobile-/Critical-CSS ab. Chokidar 4.0.3 beobachtet auch unter Linux neue Dateien und Unterordner. Floating UI ist eine direkte Abhängigkeit der verwendeten Bootstrap-Menüs; npm 6 installiert Peers nicht automatisch.
+Das Update vom 22.12.2026 behebt die im [GitHub-Auditlauf](https://github.com/rktsky/wptheme.skye/actions/runs/51158618315/job/157997662815) gefundenen Meldungen für
+[Bootstrap Toggler](https://github.com/advisories/GHSA-pj28-6c95-2682),
+[Bootstrap Datepicker](https://github.com/advisories/GHSA-hhp5-vh47-5858) und
+[Terser](https://github.com/advisories/GHSA-6jpm-p5cq-9q44). Die Originalpakete
+kommen aus der npm-Registry. Die bereits gelockten transitiven Versionen und die
+Audit-Schwelle bleiben erhalten. Skye lädt Drawer und Menu, der Datepicker ist
+kein Bestandteil des Builds. Deshalb wird sein optional genutzter Kalender-Peer
+nicht mitinstalliert.
+
+Bootstrap und Font Awesome Free liefern UI und Icons. Sass 1.99.0 kompiliert die Styles synchron; Rollup 2.80.0 und Terser 5.51.4 bündeln und verkleinern die Browserprogramme. Lightning CSS 1.31.1 übernimmt Prefixing und Minifizierung, die PostCSS-Parser leiten Mobile-/Critical-CSS ab. Chokidar 4.0.3 beobachtet auch unter Linux neue Dateien und Unterordner. Floating UI ist eine direkte Abhängigkeit der verwendeten Bootstrap-Menüs; npm 6 installiert Peers nicht automatisch.
 
 Die Versionen wurden unter echtem Node 14 geprüft. Neuere Versionen mehrerer Buildpakete benötigen Node 18/20/24; andere ältere Kandidaten enthalten bekannte Sicherheitslücken. Der gewählte Graph vermeidet diese Kandidaten und besteht die strikte npm-6-Installation. Die native Linux-Bibliothek von Lightning CSS 1.31.1 verlangt laut geprüftem ELF höchstens GLIBC 2.14 und keine libstdc++-Symbole. Originalpakete werden unverändert verwendet.
 
-Die Browserziele entsprechen Bootstrap 6 Alpha: Safari/iOS ab 18, Chrome/Edge ab 130 und Firefox ab 132. Der Bundler erzeugt ein einzelnes Browserprogramm; eine Umwandlung auf ES2020 oder Unterstützung älterer Browser wird damit nicht zugesagt. Weitere Projektmodule müssen gegen dieselben Browserziele geprüft werden.
+Bootstrap 6 Alpha 2 unterstützt Chrome und Edge ab 138, Firefox ab 147 und
+Safari ab 26 auf macOS, iOS und iPadOS. Skye behält die bisherigen konservativen
+Lightning-CSS-Ziele für Prefixing und Minifizierung. Weitere Projektmodule
+gegen die tatsächlich benötigten Browser prüfen.
+[Browseranforderungen von Bootstrap](https://getbootstrap.com/docs/6.0/getting-started/browsers-devices/).
 
 Der Abhängigkeitsstand wird mit npm 6 und einem aktuellen separaten Auditwerkzeug geprüft. Ein sauberes Paketaudit ist ein zeitgebundener Registry-Nachweis und keine Aussage über die Wartung von CentOS 7 oder Node 14. Die tatsächlichen Ergebnisse stehen im [Prüfnachweis](testing.md). `dist/licenses/` enthält die Original-Lizenzen von Bootstrap, Font Awesome und den drei gebündelten Floating-UI-Paketen.
 

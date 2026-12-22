@@ -1,6 +1,6 @@
 # Skye
 
-Skye is a classic WordPress starter theme for custom websites, built with PHP components and **Bootstrap 6.0.0-alpha.1**. Posts and pages use the Classic Editor. Gutenberg editing and the block-based widget editor are disabled.
+Skye is a classic WordPress starter theme for custom websites, built with PHP components and **Bootstrap 6.0.0-alpha.2**. Posts and pages use the Classic Editor. Gutenberg editing and the block-based widget editor are disabled.
 
 **[Explore Skye](https://skye.rocketsky.ch/)** · [Documentation](#documentation) · [Releases](https://github.com/rktsky/wptheme.skye/releases)
 
