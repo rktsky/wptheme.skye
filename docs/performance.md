@@ -38,6 +38,56 @@ Der Build darf Free-Glyphen aus der installierten Originalbibliothek anhand ausd
 
 Font-Preloads kommen ausschliesslich aus tatsächlich veröffentlichten konfigurierten eigenen WOFF2-Dateien. Im passenden Critical-Pfad dürfen nur exakt eigene unveränderte Hinweise einmal am Body-Anfang statt im Head erscheinen; Kollisionen und fremde Attribute bleiben nativ. Keine feste Volksgarage-Schriftliste und keine künstliche Zeitverzögerung. Bildhinweise können über `skye_preload_resources` auf den tatsächlichen gewählten Attachment-/Format-/Sizes-Vertrag abgebildet werden. Responsive Hinweise ohne redundante Fallback-Href verhindern einen doppelten Download in älteren Preload-Parsern. Es gibt keine allgemeine Hero-Heuristik, die beliebige Inhalte als geprüft erklärt.
 
+## PHP-FPM und Cachevergleich
+
+Vergleiche beide Zustände auf einer abgeschirmten Stage oder isolierten Kopie.
+Halte Theme-Build, Datenstand und Plugins gleich. Verwende dieselbe PHP-FPM- und
+OPcache-Konfiguration, dieselbe Aufwärmphase und Stichprobengrösse. Rufe dieselben
+öffentlichen Seiten anonym auf und umgehe in beiden Messreihen alle Seitencaches,
+auch bei Proxy und CDN. Ordne jede Messung einem ausgeführten FPM-Request
+zu, etwa über ein privates
+Request-Protokoll mit `PHP_SAPI` gleich `fpm-fcgi`. Halte Laufzeiten, Anzahl
+der Aufrufe, Datenbankabfragen und auffällige Aufrufer je Route fest. Ist
+kein sicherer Vergleich möglich, gehört die fehlende Baseline in den Nachweis.
+[PHP-Laufzeitschnittstelle](https://www.php.net/manual/en/function.php-sapi-name.php).
+
+Sichere auf der Testinstallation vor der Messung die Cache-Konfiguration und
+die Identität des Drop-ins. Verwende die unterstützte vorübergehende Einstellung
+der installierten Integration. Das Original Redis Object Cache unterstützt
+`WP_REDIS_DISABLED` vor dem WordPress-Bootstrap, sodass das Drop-in auf der
+Festplatte bleiben kann. Prüfe im Messrequest den tatsächlichen Cache-Pfad.
+Im nativen Fallback liefert `wp_using_ext_object_cache()` ohne Argument `false`.
+Schreibe einen eindeutigen Schlüssel mit einem nichtnumerischen Teststring
+über `wp_cache_set()` und bestätige den Erfolg. Prüfe den exakten String und
+`$found === true` im selben Request.
+In einem neuen Request muss dieser Schlüssel bei laufendem Fallback fehlen
+(`$found === false`).
+Bei Redis Object Cache 3.0.1 können `wp redis disable` und `wp redis enable`
+bei einem Zustandswechsel den Redis-Cache leeren. Verwende diese Befehle in
+dieser Version nicht als Messschalter für eine gemeinsam genutzte Datenbank.
+[Redis-Konfiguration](https://github.com/rhubarbgroup/redis-cache#configuration) ·
+[Originale CLI-Befehle in 3.0.1](https://github.com/rhubarbgroup/redis-cache/blob/3.0.1/includes/cli/class-commands.php) ·
+[WordPress-Cache-Start](https://developer.wordpress.org/reference/functions/wp_start_object_cache/).
+
+Stelle die ursprüngliche Einstellung nach der Messung auch bei einem Fehler
+wieder her. Bestätige Drop-in, Verbindung, Client und den vorgesehenen
+Cache-Namensraum in neuen FPM-Requests. Prüfe die Persistenz mit einem neuen,
+eindeutigen Schlüssel in einer persistenten Testgruppe. Verwende
+einen nichtnumerischen Teststring mit befristeter Gültigkeit, da Predis einen
+numerischen Wert als String zurückgeben kann. Prüfe, dass `wp_cache_set()`
+erfolgreich war. Lies in einem separaten Request mit
+`wp_cache_get( $key, $group, false, $found )` und verlange `true` für `$found`
+sowie exakte Stringgleichheit bei aktiver Redis-Verbindung. Prüfe beim
+Überschreiben mit einem zweiten Teststring erneut den Schreiberfolg. Lies
+den aktualisierten Wert in einem weiteren Request zurück und bestätige die
+gleiche Trefferbedingung. Verlange einen erfolgreichen
+Aufruf von `wp_cache_delete()` für den Testschlüssel. Bestätige in einem neuen
+Request bei aktiver Verbindung und vor dem vorgesehenen Ablauf `$found === false`.
+Räume auch nach einem Fehler nur die eigenen Testschlüssel auf.
+[WordPress-Cache-API](https://developer.wordpress.org/reference/functions/wp_cache_get/) ·
+[Speichern](https://developer.wordpress.org/reference/functions/wp_cache_set/) ·
+[Gezieltes Löschen](https://developer.wordpress.org/reference/functions/wp_cache_delete/).
+
 ## Messstand und Grenzen
 
 Auf dem am 04.11.2026 mit Node 14 erzeugten V6-Alpha-Build: vollständige Haupt-CSS 365.655 Byte, Mobile-Peer 283.731 Byte, Critical-CSS 80.467 Byte und eigener Drawer-/Menu-Einstieg 50.443 Byte. Der Mobile-Peer ist gegenüber der vollständigen Datei desselben Builds rund 22 Prozent kleiner. Dies sind Rohgrössen vor HTTP-Kompression, keine gemessene Ladezeit oder ein allgemeines Lighthouse-Versprechen. Das Alpha-Upgrade ist kein Vergleich mit dem älteren V5-Design. Kleine Änderungen an eigenen Quellen verändern die Inhaltsnamen und diese Werte.

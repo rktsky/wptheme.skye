@@ -12,6 +12,32 @@ Das Theme fügt keine SVG-Uploadfreigabe hinzu. Die alte fehlerhafte Sanitizer-K
 
 Öffentliche GETs führen keine Inhaltsmigrationen durch. Der Menüadapter speichert kein fertiges besucherspezifisches HTML; der frühere `ctmenu`-Queryparameter bewirkt keine Löschung. Core verwaltet aktuelle Seite, Sprache, Benutzerkontext und Menüfilter im jeweiligen Request.
 
+## Members bei neuen und bestehenden Websites
+
+Ein aktiver Redis-Objektcache schliesst Datenbankabfragen aus Members nicht aus.
+Wenn bei der Projektabnahme Rollenabfragen auffallen, den Aufrufer im tatsächlichen
+PHP-FPM-Request ermitteln. Die Abfragen mitsamt aktiven Berechtigungsregeln
+erfassen und bei der [Cache-Messung](performance.md#php-fpm-und-cachevergleich)
+vergleichen. Ob Redis arbeitet, zeigt die getrennte Persistenzprüfung.
+
+Bei einer neu eingerichteten, rein öffentlichen Website kann das optionale
+Modul «Content Permissions» bei der Einrichtung entfallen. Vorher anhand
+der importierten Inhalte, Einstellungen und Integrationen prüfen, dass keine
+Rollenfelder, Rollenbeschränkungen, geerbten Regeln oder Verbraucher dieser
+Funktion vorhanden sind. Die Entscheidung betrifft dieses Modul. Andere
+Members-Funktionen und native WordPress-Rechte haben eigene Aufgaben.
+
+Bei bestehenden Websites die Schutzregeln aktiv lassen. Bei einer Migration die
+gespeicherten Regeln und ihre Zuordnung mit der Quelle abgleichen. Repräsentative
+geschützte und öffentliche Inhalte über PHP-FPM mit drei Zugriffskontexten
+prüfen. Dazu gehören anonyme Besucher, angemeldete Benutzer ohne Zugriff und
+Benutzer mit der vorgesehenen Berechtigung. Bei eigenem Seitenbaukasten
+auch Feldausgaben, Auszüge, Vorschauen und die verwendeten REST-, Feed- oder
+Download-Wege prüfen. Die Herstellerdokumentation erklärt die Grenzen des
+Inhaltsmoduls.
+[Members-Einstellungen](https://members-plugin.com/docs/settings/) ·
+[Members Content Permissions](https://members-plugin.com/docs/content-permissions/)
+
 ## Redis
 
 Redis bleibt beim Hosting und bei der WordPress-Installation. WordPress lädt seinen Object-Cache-Drop-in vor dem Theme. Skye verwendet native Cache-/Options-/Metadaten-APIs und installiert keinen zweiten Anbieter. Genau ein zuständiger Drop-in, eigene Website-/Umgebungskonfiguration und geeignete Redis-Zugriffsrechte sind erforderlich. Ein Namenspräfix verhindert Schlüsselkollisionen, ersetzt aber keine Zugriffstrennung. Das Theme schreibt weder `wp-config.php` noch `object-cache.php` und installiert keinen Serverdienst. Redis-Objektcache und vollständiger Seitencache sind verschiedene Verträge.

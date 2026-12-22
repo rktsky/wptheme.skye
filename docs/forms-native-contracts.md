@@ -62,6 +62,35 @@ GET-Rendering zur Transaktion zählen, weil es Formular-Aufrufzähler schreiben 
 
 Für reale Abnahmen Fehlerzusammenfassung/Fokus, gültige Bestätigung, native AJAX-/Postback-Wege, Tastatur, schmale Ansichten, echte No-JS-Ersatzwege und alle beabsichtigten Provider prüfen. Testeinträge eindeutig kennzeichnen und wiederherstellbar entfernen. Die hier beschriebenen Quelltests behaupten keine solche Geräte-/Browserabdeckung und lösen keine produktiven Nachrichten aus.
 
+### Währung und Preise
+
+Nach einer Gravity-Forms-Neuinstallation die erwartete Website-Währung mit
+der Einstellung «Default Currency» unter «Formulare → Einstellungen»
+abgleichen. Gravity Forms verwaltet sie für die gesamte Installation. Der
+Formularimport übernimmt Feldpreise und Benachrichtigungsdefinitionen. Bei
+fehlender Einstellung auf den Rückfallwert achten. Im geprüften Gravity Forms
+3.3.0 ist das USD.
+[Gravity Forms Settings](https://docs.gravityforms.com/settings-page/).
+
+Das eingebettete Formular nach einer Änderung der Einstellung im Browser
+neu laden. Bei einem Formular mit Preisen die vorgesehenen Eingaben machen,
+zwischen Varianten wechseln und prüfen, ob Preis und Total jeweils mit der
+erwarteten Währung angezeigt werden. Auch Mengen oder Zusatzoptionen einbeziehen,
+wenn sie das Total ändern. Einen neuen Testeintrag über das native Formular
+absenden und anhand seiner ID in einem frischen Request mit `GFAPI::get_entry()`
+lesen. Gespeicherte Auswahl, `currency` und den Wert des Totalfelds über dessen
+Feld-ID gegen das erwartete Ergebnis prüfen. `payment_amount` bezeichnet einen
+Zahlungsbetrag. Für das Formular-Total ist der gespeicherte Feldwert massgeblich.
+[Totalfeld](https://docs.gravityforms.com/total/) ·
+[Eintrag lesen](https://docs.gravityforms.com/searching-and-getting-entries-with-the-gfapi/#get-entry) ·
+[Eintragsfelder](https://docs.gravityforms.com/entry-object/).
+
+Die aus diesem Eintrag erzeugte Benachrichtigung in einer isolierten
+Testumgebung mit den aufgelösten Merge-Tags prüfen. Wo der Ablauf Preise
+enthält, müssen Betrag und Währung mit dem gespeicherten Eintrag
+übereinstimmen. Reale Mailzustellung und Zahlungen für den Test sperren.
+[Merge-Tags](https://docs.gravityforms.com/merge-tags-reference/).
+
 ## Weiterverarbeitung nach der Übermittlung
 
 `gform_after_submission` läuft auch für als Spam gespeicherte Einträge. Eigene

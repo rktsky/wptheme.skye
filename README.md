@@ -156,6 +156,7 @@ The detailed guides below are currently in German.
 - [Backport provenance](docs/backports.md)
 - [Testing and remaining coverage](docs/testing.md)
 - [Release export and checks](docs/release.md)
+- [PDF font verification](docs/pdf-fonts.md)
 - [Legacy Git and release boundaries](docs/release-compatibility.md)
 
 ## License

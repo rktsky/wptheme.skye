@@ -124,6 +124,22 @@ Mit einer absichtlich veralteten Referenz scheiterte dieser Readback. Nach
 Entfernen eines gespeicherten Taxonomiefeldwerts zeigte «Load Terms» weiterhin
 die intakte Zuordnung. Der Abgleich der gespeicherten Werte erkannte die Lücke.
 
+## Projektabnahme vor der Veröffentlichung
+
+Für den tatsächlich eingesetzten Projektstand den Versionsbezug, die geprüften
+URLs und die Ergebnisse festhalten. Je nach Integration gehören diese Abläufe
+zur Abnahme:
+
+- [PHP-FPM und Redis](performance.md#php-fpm-und-cachevergleich) mit demselben
+  Stand bei beiden Cache-Zuständen messen. Die wiederhergestellte Persistenz in
+  frischen Requests nachweisen.
+- [Members und Zugriffsschutz](security.md#members-bei-neuen-und-bestehenden-websites)
+  anhand vorhandener Regeln und betroffener Ausgaben prüfen.
+- [Gravity-Forms-Währung und Preise](forms-native-contracts.md#währung-und-preise)
+  nach Neuinstallation unabhängig vom Formularimport abnehmen.
+- [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
+  falls das Projekt PDFs erzeugt.
+
 ## Prüfprogramme
 
 ```sh
