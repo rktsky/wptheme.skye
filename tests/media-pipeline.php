@@ -3168,6 +3168,75 @@ namespace {
 	}
 
 	/**
+	 * Verify that a Skye sidecar cannot mask Core's responsive WebP sizes.
+	 *
+	 * Regenerate missing sizes through Core with the WebP mapping, leaving the
+	 * existing full JPEG in place. Check native markup and preloads against the
+	 * manifest published by the real Skye worker.
+	 *
+	 * @param Images $images Registered native attachment presentation adapter.
+	 * @param MediaPipeline $pipeline Actual native media worker and hooks.
+	 * @return void
+	 * @since 2026-12-22
+	 */
+	function skye_media_test_native_webp_candidates( $images, $pipeline ) {
+		skye_media_test_reset();
+		$id = 908;
+		skye_media_test_attachment( $id, 'image/jpeg', 0 );
+		$original = wp_get_original_image_path( $id );
+		$original_hash = hash_file( 'sha256', $original );
+		$attributes = array( 'loading' => 'eager', 'sizes' => '90vw' );
+		add_image_size( 'native-webp-small', 48, 0 );
+		add_image_size( 'native-webp-medium', 72, 0 );
+		add_image_size( 'native-webp-square', 24, 24, true );
+		add_filter( 'image_editor_output_format', 'skye_media_test_native_modern_format', 50 );
+		try {
+			$metadata = wp_update_image_subsizes( $id );
+			$srcset = wp_get_attachment_image_srcset( $id, 'full' );
+			skye_media_check( is_string( $srcset ) && str_contains( $srcset, '.webp 48w' ) && str_contains( $srcset, '.webp 72w' ) && str_contains( $srcset, '.jpg 96w' ), 'Core exposes two WebP derivatives alongside the original full JPEG.' );
+			$directory = dirname( $original );
+			$small = $directory . '/' . $metadata['sizes']['native-webp-small']['file'];
+			$medium = $directory . '/' . $metadata['sizes']['native-webp-medium']['file'];
+			skye_media_check( getimagesize( $small )['mime'] === 'image/webp' && getimagesize( $medium )['mime'] === 'image/webp', 'Both native candidates contain real WebP bytes.' );
+			skye_media_test_due( $id );
+			$pipeline->work();
+			$metadata = wp_get_attachment_metadata( $id );
+			skye_media_check( ! empty( $metadata['skye_webp']['full'] ) && $metadata['skye_webp']['sizes'] === array(), 'The mixed-format fixture has only a full-size sidecar.' );
+			add_filter( 'pre_wp_get_loading_optimization_attributes', 'skye_media_test_loading' );
+			remove_filter( 'wp_get_attachment_image', array( $images, 'picture' ), 10 );
+			$native = wp_get_attachment_image( $id, 'full', false, $attributes );
+			add_filter( 'wp_get_attachment_image', array( $images, 'picture' ), 10, 5 );
+			skye_media_check( wp_get_attachment_image( $id, 'full', false, $attributes ) === $native, 'The public renderer keeps the complete native responsive IMG instead of a full-only WebP source.' );
+			remove_filter( 'pre_wp_get_loading_optimization_attributes', 'skye_media_test_loading' );
+			skye_media_check( Images::webp_preload( $id, 'full', $attributes ) === false && Images::append_webp_preload( array(), $id, 'full', $attributes ) === array(), 'The optional Skye hint cannot fetch a full-only sidecar for this native candidate set.' );
+
+			skye_media_check( wp_delete_file_from_directory( $small, $directory ) && wp_delete_file_from_directory( $medium, $directory ), 'Only the two disposable responsive derivatives are removed.' );
+			unset( $metadata['sizes']['native-webp-small'], $metadata['sizes']['native-webp-medium'] );
+			wp_update_attachment_metadata( $id, $metadata );
+			skye_media_test_due( $id );
+			$pipeline->work();
+			skye_media_check( is_array( Images::webp_preload( $id, 'full', $attributes ) ), 'An unrelated square WebP crop does not suppress the verified full-image alternative.' );
+			$metadata = wp_update_image_subsizes( $id );
+			skye_media_check( Images::webp_preload( $id, 'full', $attributes ) === false, 'A native metadata write invalidates the previously cached full-only alternative.' );
+			skye_media_test_due( $id );
+			$pipeline->work();
+			skye_media_check( ! empty( wp_get_attachment_metadata( $id )['skye_webp']['full'] ), 'The worker has republished a full alternative after regeneration.' );
+			add_filter( 'pre_wp_get_loading_optimization_attributes', 'skye_media_test_loading' );
+			$tag = new WP_HTML_Tag_Processor( wp_get_attachment_image( $id, 'full', false, $attributes ) );
+			remove_filter( 'pre_wp_get_loading_optimization_attributes', 'skye_media_test_loading' );
+			skye_media_check( isset( $metadata['sizes']['native-webp-medium'], $metadata['sizes']['native-webp-small'] ) && $tag->next_tag() && $tag->get_tag() === 'IMG' && $tag->get_attribute( 'srcset' ) === $srcset, 'Native regeneration restores the responsive markup.' );
+			skye_media_check( Images::webp_preload( $id, 'full', $attributes ) === false, 'The republished alternative cannot preload over the regenerated native WebP set.' );
+			skye_media_check( wp_get_original_image_path( $id ) === $original && hash_file( 'sha256', $original ) === $original_hash, 'The original upload resolves through the native API and remains byte-identical after regeneration.' );
+		} finally {
+			remove_filter( 'image_editor_output_format', 'skye_media_test_native_modern_format', 50 );
+			remove_filter( 'pre_wp_get_loading_optimization_attributes', 'skye_media_test_loading' );
+			remove_image_size( 'native-webp-small' );
+			remove_image_size( 'native-webp-medium' );
+			remove_image_size( 'native-webp-square' );
+		}
+	}
+
+	/**
 	 * Supply the descriptor to the actual Core preload serializer without a site.
 	 *
 	 * @param array $resources Existing isolated native records.
@@ -3355,6 +3424,9 @@ namespace {
 	$before_checks = $checks;
 	skye_media_test_preloads();
 	$groups['responsive_preloads'] = $checks - $before_checks;
+	$before_checks = $checks;
+	skye_media_test_native_webp_candidates( $images, $pipeline );
+	$groups['native_webp_candidates'] = $checks - $before_checks;
 	echo json_encode( [ 'status' => 'pass', 'assertions' => $checks, 'groups' => $groups, 'delivery_gain_bytes' => $GLOBALS['skye_media_gain_evidence'] ?? [], 'php' => PHP_VERSION, 'wordpress' => $wp_version, 'database' => 'SQLite predicates; not an InnoDB/Redis integration test', 'native_http' => 'blocked' ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n";
 
 }

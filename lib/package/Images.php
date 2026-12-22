@@ -181,6 +181,47 @@ class Images {
 	}
 
 	/**
+	 * Detect WordPress WebP candidates for the selected image and crop.
+	 *
+	 * Skye's manifest contains only its own sidecars. Keep the native image
+	 * when a sidecar source would hide usable WebP sizes already made by Core.
+	 *
+	 * @param array $image Native image URL and dimensions.
+	 * @param array $metadata Native attachment metadata.
+	 * @param int   $attachment_id Native attachment identifier.
+	 * @return bool Whether to preserve a native WebP candidate set.
+	 * @since 2026-12-22
+	 */
+	private static function has_native_webp_candidates( array $image, array $metadata, $attachment_id ) {
+		$webp_files = array();
+		foreach ( $metadata['sizes'] ?? array() as $size ) {
+			$file = is_array( $size ) ? ( $size['file'] ?? null ) : null;
+			if ( is_string( $file ) && preg_match( '/\.webp\z/i', $file ) ) {
+				$webp_files[$file] = true;
+			}
+		}
+		if ( ! $webp_files ) {
+			return false;
+		}
+		$dimensions = array( (int) $image[1], (int) $image[2] );
+		$srcset = wp_calculate_image_srcset( $dimensions, $image[0], $metadata, $attachment_id );
+		if ( ! $srcset ) {
+			return false;
+		}
+		$urls = self::responsive_candidate_urls( $srcset );
+		if ( $urls === false ) {
+			return true;
+		}
+		foreach ( $urls as $url ) {
+			$file = rawurldecode( wp_basename( wp_parse_url( $url, PHP_URL_PATH ) ?? '' ) );
+			if ( isset( $webp_files[$file] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Return a verified WebP source for image markup and optional hero preloads.
 	 *
 	 * Native WordPress size and srcset APIs retain crop selection and responsive
@@ -226,7 +267,7 @@ class Images {
 				}
 			}
 		}
-		if ( ! $entry ) {
+		if ( ! $entry || self::has_native_webp_candidates( $image, $metadata, $attachment_id ) ) {
 			return false;
 		}
 		$src = substr( $image[0], 0, strrpos( $image[0], '/' ) + 1 ) . $entry['file'];
@@ -331,9 +372,9 @@ class Images {
 			return $resources;
 		}
 		$source = self::webp_source( $attachment_id, $size );
-		$urls = self::preload_candidate_urls( $source['srcset'] );
+		$urls = self::responsive_candidate_urls( $source['srcset'] );
 		$native = wp_get_attachment_image_srcset( $attachment_id, $size );
-		$originals = $native === false ? array() : self::preload_candidate_urls( $native );
+		$originals = $native === false ? array() : self::responsive_candidate_urls( $native );
 		if ( $urls === false || $originals === false ) {
 			return $resources;
 		}
@@ -347,7 +388,7 @@ class Images {
 			}
 			$candidates = array();
 			if ( array_key_exists( 'imagesrcset', $resource ) ) {
-				$candidates = self::preload_candidate_urls( $resource['imagesrcset'] );
+				$candidates = self::responsive_candidate_urls( $resource['imagesrcset'] );
 				if ( $candidates === false ) {
 					return $resources;
 				}
@@ -419,13 +460,13 @@ class Images {
 	 * Read bounded absolute srcset candidates without changing their URLs.
 	 *
 	 * Only native width/density descriptors are accepted. Relative/data URLs or
-	 * malformed provider records decline an optional hint, never image output.
+	 * malformed provider records leave the native image or resource list intact.
 	 *
 	 * @param string|mixed $srcset Existing responsive candidate list.
 	 * @return string[]|false Exact candidate URLs, or false if comparison is unsafe.
 	 * @since 3.3.0
 	 */
-	private static function preload_candidate_urls( $srcset ) {
+	private static function responsive_candidate_urls( $srcset ) {
 		if ( ! is_string( $srcset ) || $srcset === '' || strlen( $srcset ) > 16384 ) {
 			return false;
 		}

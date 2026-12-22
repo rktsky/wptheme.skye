@@ -7,6 +7,7 @@
 - Die Quellenwahl im Classic Editor unterstützt auch ACF PRO 6.8.12. Zusätzliche Callbacks im geprüften Validierungsfenster führen weiterhin zur vollständigen nativen Validierung.
 - Der Browserlauf ohne JavaScript öffnet auf schmalen Viewports einen Untermenülink und prüft die tatsächliche Zielseite.
 - Die Projektabnahme prüft bei ACF-Taxonomien auch gespeicherte Werte und Feldreferenzen. Für Gravity Forms sind getrennte WEBFORM-Prüffälle und die einmalige Weiterverarbeitung aktiver Einträge beschrieben.
+- Skyes WebP-Ausgabe und Preload lassen responsive WordPress-WebP-Grössen für denselben Bildausschnitt im Einsatz.
 
 ## 3.5.0
 
