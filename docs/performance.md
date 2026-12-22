@@ -22,6 +22,26 @@ Die Projektfunktion liefert nur für seine geprüfte Route ein Array mit dem exa
 
 Nur die tatsächlichen eigenen unveränderten nativen Styles werden optimiert. Das komplette Stylesheet bleibt erhalten, der Mobile-Handle wird dabei zum nativen Alias, um keinen zweiten CSS-Abruf auszulösen. Unerwartete Registrierung, Metadaten, Abhängigkeiten, Inline-Daten oder späteres Opt-out behalten den ursprünglichen Pfad. Die Critical-Datei ist auf 96 KiB begrenzt; das ist ein Sicherheits-/Leistungsbudget für die umfangreichen V6-Root-Tokens, kein Zielwert. Der kleine Loader aktiviert Original-Links in ihrer Reihenfolge, ohne Layoutmessung im Head. No-JS erhält ein echtes Stylesheet. Fehler und spätere Styles werden begrenzt behandelt.
 
+### CSS beim ersten und erneuten Aufruf
+
+Vergleiche bei Änderungen an der CSS-Auslieferung zwei Abläufe pro Variante.
+Öffne die Zielseite zuerst in einem frischen Browserkontext mit leerem
+Browsercache. Navigiere danach im selben Kontext über den üblichen Seitenweg
+erneut zur Zielseite. Lass den Browsercache dabei aktiv. Playwright-Routing
+schaltet ihn ab. Halte den Zustand von Seiten-Cache und CDN, Browser,
+Ansichtsbreite, Netzprofil und Seiteninhalt zwischen den Varianten gleich.
+Protokolliere für beide Aufrufe, welche CSS-Dateien aus dem Browsercache kommen
+und welche der Browser revalidiert. Erfasse die übertragenen Bytes für HTML und
+CSS. Eingebettetes CSS zählt zum HTML-Transfer.
+
+Vergleiche Zeitpunkt und Darstellung beim ersten sichtbaren Inhalt sowie das
+vollständig formatierte Formular. Prüfe, ob beide Abläufe bedienbar bleiben.
+Gemeinsam genutzte Formularstyles können beim erneuten Aufruf bereits im Cache
+liegen und den ersten Aufruf trotzdem verzögern. Entscheide pro Route anhand
+beider Messreihen über externe, eingebettete oder verzögert geladene Styles.
+[HTTP-Cache](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching) ·
+[Playwright-Routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route).
+
 ## Formulare
 
 `Performance` spiegelt Gravity Forms' tatsächlich aktive Defer-Entscheidung für überprüfte Handles in WordPress-Metadaten. Core darf Abhängigkeiten weiterhin blockierend ausgeben, wenn Inline-Code oder andere Verbraucher dies verlangen. Unbekannte Provider bleiben nativ. Ein nachweislich leeres lokales Provider-Stylesheet kann als quellloser Alias seine Abhängigkeiten und Inline-Regeln behalten; geänderte Dateien/URLs/Attribute behalten den normalen Abruf.
@@ -47,6 +67,28 @@ Formular ab und prüfe die Resultate. Wiederhole die Suche mit abgeschaltetem
 JavaScript und mit blockiertem Suchskript.
 [Platz für nachgeladene Elemente](https://web.dev/articles/optimize-cls) ·
 [Layout-Verschiebungen in Chrome DevTools](https://developer.chrome.com/docs/performance/insights/cls-culprit).
+
+## Gestreamtes HTML
+
+Bei einem absolut positionierten Slider im ersten sichtbaren Bereich muss
+der Inhalt im normalen Seitenfluss oder eine früh verfügbare Grössenregel
+die Höhe bereits beim ersten Rendern festlegen. Prüfe bei stockender
+HTML-Auslieferung, ob der Bereich mit dem höhengebenden Inhalt vor dem Bild
+stabil bleibt. Der eigentliche Text und das erste Motiv sollen auch ohne
+Slider-JavaScript sichtbar sein.
+
+Liefere auf einer isolierten Testinstanz dieselbe Projektseite abschnittsweise
+aus. Halte die Antwort nach dem ersten Abschnitt offen, bis der Browser diesen
+sichtbar gerendert hat. Vergleiche bei schmaler und breiter Ansicht die Positionen
+des Inhalts und des Sliders vor und nach Eintreffen des restlichen HTML. Prüfe
+die Geometrie auch nach dem Laden des Bildes und nach der Slider-Initialisierung.
+Halte Motive, Styles und responsive Vorladung beim Vergleich der
+Markup-Reihenfolgen gleich. Prüfe die Lese- und Fokusreihenfolge und vergleiche
+[Preload, `currentSrc` und Bildabrufe](responsive-image-preloads.md#redaktionelle-abnahme)
+und halte die betroffenen Elemente im Browser-Performance-Profil fest.
+Wiederhole den Lauf ohne JavaScript.
+[Schrittweiser Seitenaufbau](https://web.dev/learn/performance/understanding-the-critical-path) ·
+[Platz für nachgeladene Inhalte](https://web.dev/articles/optimize-cls).
 
 ## Icons, Fonts und Preloads
 

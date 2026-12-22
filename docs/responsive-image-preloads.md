@@ -53,11 +53,19 @@ nach jedem Speichern frisch. Entferne danach eine registrierte Grösse dieses
 Testanhangs, prüfe die verfügbare Bildausgabe und regeneriere die Grösse über
 den vorgesehenen WordPress-Ablauf. Prüfe die Vorschau erneut.
 
-- Ermittle das erste gültige sichtbare Bild aus demselben Seitenmodell für
-  Ausgabe und Preload. Leere oder ausgeblendete Zeilen dürfen kein Bild
-  vorladen. Vergleiche `srcset` und `sizes` der zum Hinweis gehörenden
-  Bildquelle (`source` oder `img`) mit `imagesrcset` und `imagesizes` des
-  Preloads, sofern der Hinweis ausgegeben wird.
+- Deaktiviere in einem weiteren Durchlauf eine gefüllte erste Zeile im
+  ACF-Baukasten, falls die installierte Version dies unterstützt. Prüfe nach
+  dem Speichern in einem frischen Frontend-Aufruf, welche Zeilen ACF als aktiv
+  liefert und welche der Baukasten ausgibt. Die gespeicherten Zeilenindizes
+  können Lücken enthalten. Verwende beim Lesen verschachtelter Werte den
+  gespeicherten Index der jeweiligen Zeile. Prüfe die Zuordnung auch nach dem
+  Umsortieren verknüpfter Inhalte.
+  [Layouts in ACF deaktivieren](https://www.advancedcustomfields.com/blog/acf-pro-6-5-released/).
+- Verwende dasselbe Modell der sichtbaren Zeilen für Ausgabe, CSS-Auswahl und
+  Preload. Das erste gültige sichtbare Bild bestimmt die Vorladung. Vergleiche
+  `srcset` und `sizes` der zum Hinweis gehörenden Bildquelle (`source` oder
+  `img`) mit `imagesrcset` und `imagesizes` des Preloads, sofern der Hinweis
+  ausgegeben wird.
 - Prüfe die Bildreihenfolge und `currentSrc` auf schmalen und breiten Ansichten.
   Die Netzwerkanzeige muss die gewählte Variante bestätigen. Prüfe auf doppelte
   Abrufe und darauf, ob der Browser unnötig die volle Grösse abruft. Wiederhole

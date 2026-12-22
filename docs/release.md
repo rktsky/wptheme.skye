@@ -141,6 +141,12 @@ zur Abnahme:
   Layout-Verschiebungen und Bedienbarkeit per Tastatur prüfen.
 - [Responsive Bildvorladung](responsive-image-preloads.md#redaktionelle-abnahme)
   nach redaktionellen Änderungen und mit der tatsächlichen Bildwahl im Browser prüfen.
+- [Gestreamtes HTML](performance.md#gestreamtes-html) bei Komponenten mit
+  überlagerten Medien und verzögert eintreffendem Layout prüfen.
+- [CSS beim ersten und erneuten Aufruf](performance.md#css-beim-ersten-und-erneuten-aufruf)
+  getrennt messen, wenn das Projekt Styles zusammenfasst, aufteilt oder einbettet.
+- [Galerien und Bildlegenden](media.md#galerien-und-bildlegenden) auf Gesten,
+  Bildabrufe und die Textgrenzen innerhalb der Komponente prüfen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 

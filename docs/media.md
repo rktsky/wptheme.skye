@@ -73,6 +73,26 @@ ausgegebene Bytezahl. Bei fehlender, veralteter oder zu grosser Vorschau verwend
 die normale responsive Bildausgabe. Prüfe neu hochgeladene und bereits
 vorhandene Medien auf diesem Weg. [Metadaten im WordPress-Imagick-Editor](https://developer.wordpress.org/reference/classes/wp_image_editor_imagick/strip_meta/).
 
+## Galerien und Bildlegenden
+
+Prüfe eine Galerie mit Touch-Bedienung in einem frischen Browserkontext.
+Wische über dem ersten Bild senkrecht. Die Seite muss scrollen können und
+die Geste darf keinen Sammelabruf der Galerie auslösen. Vergleiche die
+Bildanfragen mit einem Durchlauf ohne Geste. Prüfe danach horizontalen
+Wechsel und die vorgesehenen Tastaturaktionen. Halte im Netzwerkprofil fest,
+welche Bilder für den gewählten Wechsel geladen werden. Falls Bilder asynchron
+dekodiert werden, prüfe einen schnellen Richtungswechsel und ein Pausieren vor
+der fertigen Dekodierung. Ein verspätetes Ergebnis darf die letzte Auswahl
+oder Pause nicht überschreiben. [Native Touch-Gesten](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action).
+
+Prüfe Bildlegenden und nummerierte Legenden mit langen realistischen Texten
+knapp unter und über den betroffenen Breakpoints. Vergleiche die sichtbaren
+Textzeilen mit dem Inhaltsbereich ihrer eigenen Bild-, Tabellen- oder
+Rasterzelle und gegebenenfalls mit Trennlinien und benachbarten Spalten.
+Die Breite des gesamten Dokuments kann korrekt sein, obwohl Text über seine
+Zelle hinausragt. Im automatisierten Browserlauf lassen sich dafür je Textzeile
+die Rechtecke eines DOM-`Range` auswerten. [Textrechtecke im Browser](https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects).
+
 ## Abschalten, Wechsel und Bereinigung
 
 Ein eigenes Deployment-/Projektplugin kann die Optimierung über den dokumentierten Policyfilter deaktivieren:
