@@ -298,15 +298,54 @@ function skye_render_pagebuilder() {
 	}
 	$rendered = false;
 	if ( function_exists( 'have_rows' ) && have_rows( $field_name ) ) {
+		$stored_rows = skye_sparse_builder_rows( $field_name, $post );
+		$stored_keys = array_keys( $stored_rows );
+		$formatted_rows = null;
+		$position = 0;
 		while ( have_rows( $field_name ) ) {
-			the_row();
+			$raw_row = the_row();
 			$layout = get_row_layout();
-			$rendered = get_component( 'pagebuilder', $layout, array( 'row' => get_row( true ) ) ) || $rendered;
+			$row = get_row( true );
+			$stored_key = $stored_keys[$position++] ?? null;
+			if ( $stored_key !== null && $stored_rows[$stored_key] === $raw_row ) {
+				// Run native formatting first so a cold loop keeps its original cache order.
+				if ( $formatted_rows === null ) {
+					$formatted = get_field( $field_name, $post->ID );
+					$formatted_rows = is_array( $formatted ) && array_keys( $formatted ) === $stored_keys ? $formatted : array();
+				}
+				$stored_row = $formatted_rows[$stored_key] ?? null;
+				if ( is_array( $stored_row ) && ( $stored_row['acf_fc_layout'] ?? null ) === $layout ) {
+					$row = $stored_row;
+				}
+			}
+			$rendered = get_component( 'pagebuilder', $layout, array( 'row' => $row ) ) || $rendered;
 		}
 	}
 	if ( ! $rendered && ! $bound_builder ) {
 		get_component( 'page/native' );
 	}
+}
+
+/**
+ * Read active builder rows whose original keys differ from the native loop index.
+ *
+ * The native loop still controls visibility and the current row. ACF can reuse
+ * a previously formatted root field with sparse keys after it has reindexed its
+ * loop. Keep the original keys for the explicit component context in that case.
+ * This only reads the current accessible post and does not change ACF's loop.
+ *
+ * @since 2026-12-22
+ * @param string        $field_name Native field name or bound field key.
+ * @param WP_Post|null $post Current document selected by the dispatcher.
+ * @return array Active raw rows with their original keys, or an empty array.
+ */
+function skye_sparse_builder_rows( $field_name, $post ) {
+	if ( ! $post instanceof WP_Post || ! function_exists( 'get_field_object' ) || ! function_exists( 'get_field' ) ) {
+		return array();
+	}
+	$field = get_field_object( $field_name, $post->ID, false );
+	$rows = $field['value'] ?? null;
+	return ( $field['type'] ?? null ) === 'flexible_content' && is_array( $rows ) && ! array_is_list( $rows ) ? $rows : array();
 }
 
 /**

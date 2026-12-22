@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Skye übergibt Komponenten die passenden ACF-Zeilenwerte, wenn deaktivierte Zeilen Lücken hinterlassen und das Flexible-Content-Feld vor der Ausgabe formatiert gelesen wurde.
+
 ## 3.5.1
 
 - Bootstrap 6.0.0-alpha.2 und Terser 5.51.4 beheben die drei Meldungen aus dem npm-Audit.

@@ -25,6 +25,7 @@ use Rocketsky\Skye\Packages\ContentSources;
 new ContentSources();
 $source_checks = 0;
 $source_post_id = 0;
+$source_sparse_post_id = 0;
 $source_http = 0;
 $source_mail = 0;
 $source_root = dirname( __DIR__ );
@@ -56,7 +57,8 @@ function source_configuration( $config, $post ) {
 	if ( $post->ID === $GLOBALS['source_post_id'] && $GLOBALS['source_profile_missing'] ) {
 		return null;
 	}
-	return $post->ID === $GLOBALS['source_post_id'] ? array( 'name' => 'skye_sources_fixture', 'key' => 'field_skye_sources_fixture' ) : $config;
+	return in_array( $post->ID, array( $GLOBALS['source_post_id'], $GLOBALS['source_sparse_post_id'] ), true )
+		? array( 'name' => 'skye_sources_fixture', 'key' => 'field_skye_sources_fixture' ) : $config;
 }
 
 /**
@@ -235,6 +237,12 @@ try {
 		return;
 	}
 	source_check( get_class( $source_provider ) === 'acf_field_flexible_content', 'The actual native registry exposes the implemented original flexible-content field rather than a descriptor.' );
+	$source_sparse_post_id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Disposable sparse builder fixture', 'post_content' => '<p>Inactive sparse fixture editor.</p>' ), true );
+	if ( is_wp_error( $source_sparse_post_id ) ) {
+		throw new RuntimeException( $source_sparse_post_id->get_error_message() );
+	}
+	update_post_meta( $source_sparse_post_id, '_wp_page_template', 'templates/pagebuilder.php' );
+	update_post_meta( $source_sparse_post_id, ContentSources::META_KEY, 'builder' );
 	acf_add_local_field_group( array(
 		'key' => 'group_skye_sources_fixture', 'title' => 'Disposable Skye source fields',
 		'fields' => array( array(
@@ -242,9 +250,18 @@ try {
 			'layouts' => array( 'layout_skye_sources_fixture' => array(
 				'key' => 'layout_skye_sources_fixture', 'name' => 'fixture', 'label' => 'Fixture',
 				'sub_fields' => array( array( 'key' => 'field_skye_sources_fixture_title', 'name' => 'fixture_title', 'label' => 'Fixture heading', 'type' => 'text', 'required' => 1 ) ),
+			), 'layout_skye_sources_detail' => array(
+				'key' => 'layout_skye_sources_detail', 'name' => 'detail', 'label' => 'Detail',
+				'sub_fields' => array( array(
+					'key' => 'field_skye_sources_detail_group', 'name' => 'details', 'label' => 'Details', 'type' => 'group',
+					'sub_fields' => array( array( 'key' => 'field_skye_sources_detail_note', 'name' => 'note', 'label' => 'Note', 'type' => 'text' ) ),
+				) ),
 			) ),
 		), array( 'key' => 'field_skye_sources_retained_sibling', 'name' => 'fixture_sibling', 'label' => 'Unrelated fixture field', 'type' => 'text' ) ),
-		'location' => array( array( array( 'param' => 'post', 'operator' => '==', 'value' => (string) $source_post_id ) ) ),
+		'location' => array(
+			array( array( 'param' => 'post', 'operator' => '==', 'value' => (string) $source_post_id ) ),
+			array( array( 'param' => 'post', 'operator' => '==', 'value' => (string) $source_sparse_post_id ) ),
+		),
 	) );
 	$post = get_post( $source_post_id );
 	source_check( ( ContentSources::field( $post )['key'] ?? null ) === 'field_skye_sources_fixture', 'The exact applicable configured root field is selected through native ACF groups.' );
@@ -327,6 +344,8 @@ try {
 	mkdir( $source_child . '/components/pagebuilder', 0700, true );
 	$layout = '<?php /** Render the disposable native source fixture. */ ?><p>Fixture builder: <?php echo esc_html( $row["fixture_title"] ?? "" ); ?></p>';
 	file_put_contents( $source_child . '/components/pagebuilder/fixture.php', $layout );
+	$detail_layout = '<?php /** Render the formatted nested row and its native loop layout. */ ?><p>Fixture <?php echo esc_html( get_row_layout() ); ?>: <?php echo esc_html( $row["details"]["note"] ?? "" ); ?></p>';
+	file_put_contents( $source_child . '/components/pagebuilder/detail.php', $detail_layout );
 	wp_set_template_globals();
 	$GLOBALS['post'] = get_post( $source_post_id );
 	ob_start();
@@ -351,6 +370,33 @@ try {
 	get_component( 'page', 'content' );
 	$rendered = ob_get_clean();
 	source_check( substr_count( $rendered, 'Core draft with unknown provider.' ) === 1 && ! str_contains( $rendered, 'Fixture builder:' ), 'The actual native content fallback renders once without source recursion.' );
+
+	$GLOBALS['post'] = get_post( $source_sparse_post_id );
+	$disabled_lead = array( 'acf_fc_layout' => 'fixture', 'acf_fc_layout_disabled' => 1, 'field_skye_sources_fixture_title' => 'Disabled leading row' );
+	$disabled_middle = array( 'acf_fc_layout' => 'fixture', 'acf_fc_layout_disabled' => 1, 'field_skye_sources_fixture_title' => 'Disabled middle row' );
+	$active_heading = array( 'acf_fc_layout' => 'fixture', 'field_skye_sources_fixture_title' => 'Active heading' );
+	$active_detail = array( 'acf_fc_layout' => 'detail', 'field_skye_sources_detail_group' => array( 'field_skye_sources_detail_note' => 'Active nested note' ) );
+	$second_heading = array( 'acf_fc_layout' => 'fixture', 'field_skye_sources_fixture_title' => 'Second active heading' );
+	$field = 'field_skye_sources_fixture';
+	update_field( $field, array( $disabled_lead, $active_heading, $disabled_middle, $active_detail, $second_heading ), $source_sparse_post_id );
+	$stored = get_field( $field, $source_sparse_post_id );
+	source_check( array_keys( $stored ) === array( 1, 3, 4 ) && $stored[1]['fixture_title'] === 'Active heading' &&
+		$stored[3]['details']['note'] === 'Active nested note' && $stored[4]['fixture_title'] === 'Second active heading', 'An earlier native formatted field read exposes only active rows with their real keys and values.' );
+	$rendered = skye_component_html( 'page', 'content' );
+	source_check( $rendered === '<p>Fixture builder: Active heading</p><p>Fixture detail: Active nested note</p><p>Fixture builder: Second active heading</p>', 'The explicit builder renders the correct formatted rows in order after the field is read for an earlier consumer.' );
+	source_check( get_row_layout() === false && get_field( $field, $source_sparse_post_id ) === $stored, 'Rendering clears the native row loop and preserves the earlier field read.' );
+	source_check( get_post_meta( $source_sparse_post_id, 'skye_sources_fixture_0_fixture_title', true ) === 'Disabled leading row' &&
+		get_post_meta( $source_sparse_post_id, 'skye_sources_fixture_2_fixture_title', true ) === 'Disabled middle row', 'The disabled rows remain stored without appearing in the rendered builder.' );
+
+	$removed_layout = array( 'acf_fc_layout' => 'removed_fixture_layout' );
+	update_field( $field, array( $disabled_lead, $active_detail, $disabled_middle, $removed_layout, $active_heading ), $source_sparse_post_id );
+	delete_post_meta( $source_sparse_post_id, ContentSources::META_KEY );
+	$rendered = skye_component_html( 'page', 'content' );
+	source_check( $rendered === '<p>Fixture detail: Active nested note</p><p>Fixture builder: Active heading</p>', 'The historical builder template skips a retired layout and renders the new active order without an earlier formatted field read.' );
+	$stored = get_field( $field, $source_sparse_post_id, false );
+	source_check( array_keys( $stored ) === array( 1, 3, 4 ) && $stored[3]['acf_fc_layout'] === 'removed_fixture_layout' &&
+		$stored[1]['field_skye_sources_detail_group']['field_skye_sources_detail_note'] === 'Active nested note' &&
+		$stored[4]['field_skye_sources_fixture_title'] === 'Active heading', 'Rendering leaves the stored row indexes and nested values intact.' );
 	source_check( $source_http === 0, 'Source resolution, native saves and rendering perform no HTTP.' );
 	echo 'PASS ' . $source_checks . " native source, ACF save/validation, restricted-input, error and actual-template assertions; all mail blocked.\n";
 } finally {
@@ -358,11 +404,15 @@ try {
 	if ( $source_post_id ) {
 		wp_delete_post( $source_post_id, true );
 	}
+	if ( is_int( $source_sparse_post_id ) && $source_sparse_post_id > 0 ) {
+		wp_delete_post( $source_sparse_post_id, true );
+	}
 	if ( function_exists( 'acf_remove_local_field_group' ) ) {
 		acf_remove_local_field_group( 'group_skye_sources_fixture' );
 	}
 	if ( $source_child ) {
 		unlink( $source_child . '/components/pagebuilder/fixture.php' );
+		unlink( $source_child . '/components/pagebuilder/detail.php' );
 		rmdir( $source_child . '/components/pagebuilder' );
 		rmdir( $source_child . '/components' );
 		rmdir( $source_child );

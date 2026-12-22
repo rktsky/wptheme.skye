@@ -69,6 +69,30 @@ sonst aus der Formularübermittlung. Innere fachliche Feldbedingungen behalten
 ihren eigenen nativen Vertrag. Die Quelle wird durch Skye dargestellt, ohne
 Felddefinitionen oder gespeicherte Referenzen umzuschreiben.
 
+## Deaktivierte Baukastenzeilen
+
+ACF behält beim Lesen aktiver Flexible-Content-Zeilen die gespeicherten Indizes.
+Der native Template-Loop nummeriert diese Zeilen für die Iteration neu. Wenn ein
+früherer `get_field()`-Aufruf bereits die formatierten Zeilen mit ihren
+ursprünglichen Schlüsseln geladen hat, ordnet Skye diese Daten der richtigen
+aktiven Zeile zu und übergibt sie als `$row` an die Komponente. Die Zuordnung
+verlangt, dass der unformatierte Zeilenwert und der Layoutname übereinstimmen.
+
+Verwende `$row` für die Werte innerhalb der Komponente. ACFs native Loop-APIs
+bleiben verfügbar. Ein eigenes `get_sub_field()` innerhalb einer Komponente
+kann bei der beschriebenen Aufrufreihenfolge weiterhin den neu nummerierten
+Index verwenden. Prüfe deshalb bestehende Komponenten, die beides mischen.
+Für die CSS-Auswahl und Bildvorladung gelten dieselben sichtbaren Zeilen wie
+für die Ausgabe. [Redaktionelle Abnahme](responsive-image-preloads.md#redaktionelle-abnahme) ·
+[ACF `get_field()`](https://www.advancedcustomfields.com/resources/get_field/) ·
+[ACF `have_rows()`](https://www.advancedcustomfields.com/resources/have_rows/).
+
+Der native Test `tests/content-sources-native.php` prüft deaktivierte erste
+und mittlere Zeilen, wiederholte Layouts, eine verschachtelte Gruppe und das
+Umsortieren mit ACF PRO 6.8.11 und 6.8.12. Mit WordPress 7.2 und PHP 8.3.37
+bestanden am 22.12.2026 je 47 Prüfungen. Der bisherige Dispatcher scheitert
+beim gespeicherten Builder nach einem früheren formatierten Feldabruf.
+
 ## Ungespeicherte Werte
 
 Der Controller bindet das originale Formular `#post`, die Metabox
