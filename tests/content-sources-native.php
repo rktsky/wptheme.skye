@@ -220,7 +220,7 @@ try {
 	$source_provider = function_exists( 'acf_get_field_type' ) ? acf_get_field_type( 'flexible_content' ) : null;
 	$source_has_provider = $source_provider instanceof acf_field && get_class( $source_provider ) === 'acf_field_flexible_content' &&
 		$source_provider->name === 'flexible_content';
-	if ( ! defined( 'ACF_VERSION' ) || ACF_VERSION !== '6.8.11' || ! $source_has_provider ) {
+	if ( ! defined( 'ACF_VERSION' ) || ! in_array( ACF_VERSION, array( '6.8.11', '6.8.12' ), true ) || ! $source_has_provider ) {
 		source_check( ContentSources::validation_supported() === false, 'Without the reviewed original ACF PRO the full native path remains active.' );
 		if ( ! $source_has_provider && function_exists( 'acf_add_local_field_group' ) ) {
 			acf_add_local_field_group( array(
@@ -231,7 +231,7 @@ try {
 			source_check( ( acf_get_field( 'field_skye_sources_fixture' )['type'] ?? null ) === 'flexible_content' &&
 				ContentSources::field( get_post( $source_post_id ) ) === array(), 'An imported PRO definition without its original field implementation never enables source handling.' );
 		}
-		echo 'PASS ' . $source_checks . " native source defaults; ACF PRO 6.8.11 lifecycle not available in this fixture.\n";
+		echo 'PASS ' . $source_checks . " native source defaults; Reviewed ACF PRO lifecycle not available in this fixture.\n";
 		return;
 	}
 	source_check( get_class( $source_provider ) === 'acf_field_flexible_content', 'The actual native registry exposes the implemented original flexible-content field rather than a descriptor.' );
@@ -248,7 +248,7 @@ try {
 	) );
 	$post = get_post( $source_post_id );
 	source_check( ( ContentSources::field( $post )['key'] ?? null ) === 'field_skye_sources_fixture', 'The exact applicable configured root field is selected through native ACF groups.' );
-	source_check( ContentSources::validation_supported(), 'Only the exact original 6.8.11 post validator, inert menu/widget callbacks and owned window are admitted.' );
+	source_check( ContentSources::validation_supported(), 'Only the exact original post validator, inert menu/widget callbacks and owned window are admitted.' );
 	$values = source_posted_values( 'editor', '' )['acf']['field_skye_sources_fixture'];
 	$errors = source_native_save( 'editor', '', '<p>New unsaved editor draft.</p>' );
 	source_check( ! $errors, 'An unfinished inactive builder does not block a valid native editor save.' );

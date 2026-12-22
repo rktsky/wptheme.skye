@@ -164,6 +164,18 @@ final class ContentSources {
 	}
 
 	/**
+	 * Limit the editor integration to original ACF releases checked in the native save flow.
+	 *
+	 * The version check alone never enables validation shielding or moves a metabox.
+	 * Callers still verify the actual provider, callback window and renderer.
+	 * @since 3.5.0
+	 * @return bool Whether the loaded release has a reviewed classic post-form contract.
+	 */
+	private static function reviewed_version() {
+		return defined( 'ACF_VERSION' ) && in_array( ACF_VERSION, array( '6.8.11', '6.8.12' ), true );
+	}
+
+	/**
 	 * Verify the reviewed original validation window through Core's public hook records.
 	 *
 	 * Original menu/widget validators are registered globally but are inert for
@@ -172,10 +184,10 @@ final class ContentSources {
 	 * A PRO field descriptor without its original implementation is insufficient.
 	 *
 	 * @since 3.5.0
-	 * @return bool Whether the exact original ACF 6.8.11 post window is known and other contexts are inactive.
+	 * @return bool Whether the exact original ACF post window is known and other contexts are inactive.
 	 */
 	public static function validation_supported() {
-		if ( ! defined( 'ACF_VERSION' ) || ACF_VERSION !== '6.8.11' || ! self::provider_supported() || ! empty( $_POST['menu-item-acf'] ) ||
+		if ( ! self::reviewed_version() || ! self::provider_supported() || ! empty( $_POST['menu-item-acf'] ) ||
 			isset( $_POST['_acf_widget_id'] ) || isset( $_GET['meta-box-loader'] ) ) {
 			return false;
 		}
@@ -233,7 +245,7 @@ final class ContentSources {
 		if ( ! $post instanceof \WP_Post || $post->post_type !== $post_type || ! current_user_can( 'edit_post', $post->ID ) || ! self::field( $post ) ) {
 			return;
 		}
-		$context = defined( 'ACF_VERSION' ) && ACF_VERSION === '6.8.11' ? 'acf_after_title' : 'normal';
+		$context = self::reviewed_version() ? 'acf_after_title' : 'normal';
 		add_meta_box( 'skye-content-source', __( 'Inhalt bearbeiten mit', 'skye' ), array( self::class, 'render_metabox' ), $post_type, $context, 'high' );
 	}
 
@@ -248,7 +260,7 @@ final class ContentSources {
 	 * @return array{record:array,context:string,priority:string}|array Verified native box record or refusal.
 	 */
 	private static function builder_box( \WP_Post $post ) {
-		if ( ! defined( 'ACF_VERSION' ) || ACF_VERSION !== '6.8.11' ) {
+		if ( ! self::reviewed_version() ) {
 			return array();
 		}
 		$field = self::field( $post );

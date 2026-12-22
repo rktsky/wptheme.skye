@@ -264,7 +264,7 @@ try {
 	$GLOBALS['post']->post_type = 'post';
 	YoastAnalysis::enqueue( 'post.php' );
 	analysis_check( ! wp_script_is( 'skye-yoast-analysis', 'registered' ), 'A mismatched screen/post identity cannot select an editor adapter.' );
-	if ( function_exists( 'acf_add_local_field_group' ) && defined( 'ACF_VERSION' ) && ACF_VERSION === '6.8.11' ) {
+	if ( function_exists( 'acf_add_local_field_group' ) && defined( 'ACF_VERSION' ) && in_array( ACF_VERSION, array( '6.8.11', '6.8.12' ), true ) && acf_get_field_type( 'flexible_content' ) instanceof acf_field_flexible_content ) {
 		$GLOBALS['post'] = $analysis_post;
 		acf_add_local_field_group( array(
 			'key' => 'group_skye_analysis_sources', 'title' => 'Isolated analysis source fixture',
@@ -315,7 +315,7 @@ try {
 		analysis_check( ContentSources::position_supported( $analysis_post ), 'The original ACF post-form lifecycle positions its actual builder box before the source integration is enabled.' );
 		$GLOBALS['wp_scripts'] = new WP_Scripts();
 		$GLOBALS['wp_styles'] = new WP_Styles();
-		wp_register_script( 'acf-input', '/fixture-registered-acf-input.js', array( 'jquery' ), '6.8.11', true );
+		wp_register_script( 'acf-input', '/fixture-registered-acf-input.js', array( 'jquery' ), ACF_VERSION, true );
 		analysis_native_collector();
 		ContentSources::enqueue( 'post.php' );
 		YoastAnalysis::enqueue( 'post.php' );
@@ -324,7 +324,7 @@ try {
 		analysis_check( wp_scripts()->get_data( 'skye-yoast-analysis', 'data' ) === 'var SkyeYoastAnalysisConfig = {"id":"skye-content-sources"};', 'The default source integration localizes only its bounded identity.' );
 		$GLOBALS['wp_scripts'] = new WP_Scripts();
 		$GLOBALS['wp_styles'] = new WP_Styles();
-		wp_register_script( 'acf-input', '/fixture-registered-acf-input.js', array( 'jquery' ), '6.8.11', true );
+		wp_register_script( 'acf-input', '/fixture-registered-acf-input.js', array( 'jquery' ), ACF_VERSION, true );
 		analysis_native_collector();
 		ContentSources::enqueue( 'post.php' );
 		wp_register_script( 'fixture-project-analysis', '/fixture-owned-project.js', array( 'skye-yoast-analysis' ), null, true );
@@ -336,7 +336,7 @@ try {
 		remove_filter( 'skye_yoast_analysis_editor', 'analysis_editor', 10 );
 		$GLOBALS['wp_scripts'] = new WP_Scripts();
 		$GLOBALS['wp_styles'] = new WP_Styles();
-		wp_register_script( 'acf-input', '/fixture-registered-acf-input.js', array( 'jquery' ), '6.8.11', true );
+		wp_register_script( 'acf-input', '/fixture-registered-acf-input.js', array( 'jquery' ), ACF_VERSION, true );
 		analysis_native_collector();
 		ContentSources::enqueue( 'post.php' );
 		wp_deregister_script( 'skye-content-sources' );
