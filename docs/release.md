@@ -145,8 +145,11 @@ zur Abnahme:
   überlagerten Medien und verzögert eintreffendem Layout prüfen.
 - [CSS beim ersten und erneuten Aufruf](performance.md#css-beim-ersten-und-erneuten-aufruf)
   getrennt messen, wenn das Projekt Styles zusammenfasst, aufteilt oder einbettet.
+- [Gemeinsame Komponenten in Teil-Stylesheets](performance.md#gemeinsame-komponenten-in-teil-stylesheets)
+  pro betroffener Route auf Positionierung und Tastaturbedienung prüfen.
 - [Galerien und Bildlegenden](media.md#galerien-und-bildlegenden) auf Gesten,
-  Bildabrufe und die Textgrenzen innerhalb der Komponente prüfen.
+  Bildabrufe und die Textgrenzen innerhalb der Komponente prüfen. Bei Tabellen
+  zusätzlich mehrzeilige Überschriften und ihren Abstand zu Trennlinien messen.
 - [Komponentenkontexte](components.md#komponenten-laden) auf reservierte
   Schlüssel prüfen. Linkbeschriftung und Ziel gemeinsam abnehmen.
 - [Lokale Skriptpakete](performance.md#lokale-skripte-bündeln) auf native

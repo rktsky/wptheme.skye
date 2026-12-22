@@ -28,7 +28,7 @@ Quelldatei. Für beide Fälle muss WordPress die Einzeldateien ausgeben.
 
 Der normale Build erzeugt die vollständige CSS-Datei und einen Mobile-Peer. Er entfernt nur einfache `min-width`- beziehungsweise Bootstrap-6-`width >= Npx`-Bedingungen, die unter dem gemeinsamen Breakpoint nachweislich falsch sind. Unbedingte `@layer`-Hüllen sind zulässig; fremde Einheiten, Mischbedingungen, Supports-/Container-Kontexte und unbekannte Syntax bleiben erhalten. Native komplementäre Media-Bedingungen erlauben auch einen späteren Viewportwechsel. Build und Runtime lesen denselben Breakpoint.
 
-Critical CSS wird aus denselben vollständigen Quellen abgeleitet. Die eigenen PHP-Quellen liefern literal belegte Klassen; dynamische Zustände und Klassenfamilien stehen im Manifest. CSS-Kaskade und Layerreihenfolge bleiben bestehen. Unbekannte Syntax wird konservativ erhalten. Das Ergebnis ist kein Beweis, dass beliebige erste Viewports vollständig abgedeckt sind.
+Critical CSS wird aus denselben vollständigen Quellen abgeleitet. Die eigenen PHP-Quellen liefern literal belegte Klassen. Dynamische Zustände und Klassenfamilien stehen im Manifest. Sobald ein Selektor einer Liste im ersten Viewport vorkommen kann, bleibt die ganze Liste erhalten. So behalten verschachtelte Regeln mit `&` ihre Spezifität. Benannte `@layer`-Blöcke legen auch leer die Reihenfolge fest. Die Abdeckung des ersten Viewports wird pro Projekt geprüft. [Spezifität verschachtelter Selektoren](https://www.w3.org/TR/css-nesting-1/#specificity) · [Reihenfolge der CSS-Layer](https://www.w3.org/TR/css-cascade-5/#layer-order).
 
 Der Standardpfad lädt deshalb vollständige normale Styles. Ein Projekt aktiviert progressive Auslieferung erst mit einem tatsächlich geprüften ersten Viewport:
 
@@ -59,6 +59,21 @@ liegen und den ersten Aufruf trotzdem verzögern. Entscheide pro Route anhand
 beider Messreihen über externe, eingebettete oder verzögert geladene Styles.
 [HTTP-Cache](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching) ·
 [Playwright-Routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route).
+
+### Gemeinsame Komponenten in Teil-Stylesheets
+
+Wenn ein Projekt CSS nach Seitentypen aufteilt oder die vollständige Ausgabe
+verzögert, prüfe jede betroffene Route mit der dort tatsächlich geladenen
+CSS-Variante. Bei einem absolut positionierten Symbol kontrolliere die Regeln
+für das Symbol und sein Bezugselement. Für ein HTML-Element lassen sich
+`offsetParent` und die Rechtecke beider Elemente vergleichen. Prüfe bei
+Critical CSS auch den Zustand, während das vollständige Stylesheet noch
+aussteht. Ein Test der Dokumentbreite kann trotz falsch positioniertem Symbol
+bestehen. [CSSOM View zu `offsetParent`](https://drafts.csswg.org/cssom-view/#dom-htmlelement-offsetparent).
+
+Öffne eine vorhandene Grossansicht mit Enter vom fokussierten Auslöser aus.
+Schliesse sie mit Escape und kontrolliere, ob der Fokus zum selben Auslöser
+zurückkehrt.
 
 ## Formulare
 

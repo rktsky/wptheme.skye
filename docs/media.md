@@ -85,13 +85,15 @@ dekodiert werden, prüfe einen schnellen Richtungswechsel und ein Pausieren vor
 der fertigen Dekodierung. Ein verspätetes Ergebnis darf die letzte Auswahl
 oder Pause nicht überschreiben. [Native Touch-Gesten](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action).
 
-Prüfe Bildlegenden und nummerierte Legenden mit langen realistischen Texten
-knapp unter und über den betroffenen Breakpoints. Vergleiche die sichtbaren
-Textzeilen mit dem Inhaltsbereich ihrer eigenen Bild-, Tabellen- oder
-Rasterzelle und gegebenenfalls mit Trennlinien und benachbarten Spalten.
-Die Breite des gesamten Dokuments kann korrekt sein, obwohl Text über seine
-Zelle hinausragt. Im automatisierten Browserlauf lassen sich dafür je Textzeile
-die Rechtecke eines DOM-`Range` auswerten. [Textrechtecke im Browser](https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects).
+Prüfe Bildlegenden, nummerierte Legenden und Tabellenüberschriften mit langen
+realen Texten knapp unter und über den betroffenen Breakpoints. Warte auf die
+tatsächlich verwendeten Schriften und prüfe eine Überschrift, die im
+betroffenen Zustand auf mehrere Zeilen umbricht. Vergleiche jede Textzeile
+mit dem Inhaltsbereich ihrer eigenen Zelle. Miss bei dekorativen Trennlinien
+zusätzlich den Abstand zwischen der Linie und den betroffenen Zeilen. Ein
+Ausschnitt der gerenderten Komponente zeigt auch Überlagerungen durch
+CSS-Pseudoelemente. Die Textrechtecke lassen sich im Browser mit einem
+DOM-`Range` ermitteln. [Textrechtecke im Browser](https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects).
 
 ## Abschalten, Wechsel und Bereinigung
 
