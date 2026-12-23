@@ -206,6 +206,30 @@ gleichen Ablauf.
 [SVG-Bezugssystem für Transformationen](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-box) ·
 [Layoutarbeit in Browser-Aufzeichnungen](https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing).
 
+### Layout und Rasterung am Animationsende
+
+Vergleiche im Chrome-Trace den Zeitpunkt des Animationsendes mit den
+unmittelbar folgenden Layout-Ereignissen. Wiederhole die gleiche Sequenz
+mit gleichem Viewport, gleicher Pixeldichte und denselben Browser- und
+CPU-Einstellungen. Vergleiche Aufnahmen kurz vor und nach dem Ende auch in
+den anderen unterstützten Browsern. Ein Bild kann sich anders rastern,
+obwohl sich seine gemessenen Abmessungen nicht ändern.
+
+Wenn die Transformation am Ende neutral ist und anschliessend auf
+`none` zurückfällt, prüfe als Gegenprobe den neutralen Wert derselben
+CSS-Eigenschaft am betroffenen Element. Beschränke ihn auf den geprüften
+Zustand ohne Bewegungsreduktion. Auch eine neutrale Transformation kann
+einen Stapelkontext und ein Bezugselement für positionierte Kinder
+erzeugen. Prüfe deshalb Fokus, Überlagerungen, positionierte Kinder und
+die sichtbaren Zwischenstände je Element. Wiederhole den Ablauf mit
+reduzierter Bewegung.
+[CSS-Transformationen und Bezugselemente](https://www.w3.org/TR/css-transforms-1/#transform-rendering).
+
+Halte die beobachteten Layout-Ereignisse und die sichtbare Rasterung
+getrennt fest. Eine Änderung am Speed Index braucht einen eigenen
+Lighthouse-Vergleich unter gleichem Messprofil.
+[Lighthouse Speed Index](https://developer.chrome.com/docs/lighthouse/performance/speed-index).
+
 ## Icons, Fonts und Preloads
 
 Der Build darf Free-Glyphen aus der installierten Originalbibliothek anhand ausdrücklich erlaubter Schlüssel übernehmen. `Icons::render( 'solid/arrow-right' )` rendert das geprüfte Modell über eine Komponente; beliebiges SVG oder Pro-Glyphen gehören nicht zu diesem Vertrag. Unbekannte Glyphen verwenden den vollständigen Font-Awesome-Pfad. Ohne einen projektweit geprüften `skye_icon_subset_complete`-Opt-in bleibt die vollständige CSS-Ausgabe aktiv. Gespeicherte/dynamische oder fremde Iconquellen sind keine statisch bewiesene Teilmenge.

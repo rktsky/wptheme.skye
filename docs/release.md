@@ -166,7 +166,9 @@ zur Abnahme:
   Reihenfolge und Ausführung prüfen. Bei [Zeitmessungen](performance.md#zeitmessung-und-skriptausgabe)
   die tatsächlich ausgelieferten Skripte mit einer regulären Antwort abgleichen.
   Bei [SVG-Animationen](performance.md#svg-animationen)
-  zusätzlich die Layoutarbeit pro Frame messen.
+  zusätzlich die Layoutarbeit pro Frame messen. [Layout und Rasterung am
+  Animationsende](performance.md#layout-und-rasterung-am-animationsende)
+  pro betroffenem Element vergleichen.
 - [Formular-CSS vor dem ersten Formular](forms-native-contracts.md#erste-formularausgabe-und-css)
   sowie [Betreff und ausgefüllte Angaben](forms-native-contracts.md#betreff-und-ausgefüllte-angaben)
   über den nativen Ablauf prüfen.
