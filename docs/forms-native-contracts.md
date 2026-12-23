@@ -84,6 +84,66 @@ nativen Upload-Ablauf prüfen. Kontrolliere den gespeicherten Dateiwert und
 die zugehörige Datei im gültigen Testeintrag.
 [Datei-Upload in Gravity Forms](https://docs.gravityforms.com/file-upload/).
 
+### Formulare in geschlossenen Bereichen
+
+Ein echtes `details` kann geschlossen sein, obwohl ein Element darin einen
+`offsetParent` hat. Bei Gravity Forms 3.3.0 prüft der native Rendercode einen
+Messknoten neben dem Formular-Wrapper. Je nach Layout kann deshalb der
+Zeichenzähler schon vor dem Öffnen laden. Formulare mit Zeichenlimit bleiben
+bei Skyes vollständiger nativer Auslieferung.
+[CSSOM View zu `offsetParent`](https://drafts.csswg.org/cssom-view/#dom-htmlelement-offsetparent) ·
+[Zeichenlimit für Absatzfelder](https://docs.gravityforms.com/paragraph-text/).
+
+Falls der Fehler auftritt, begrenze die Korrektur auf die betroffene
+Projektkomponente. Eine temporäre Klasse kann bei anfangs geschlossenem
+Bereich die direkten Kinder ausser `summary` ausblenden. Beschränke die
+CSS-Regel mit `:not([open])` auf den geschlossenen Zustand, damit `summary`
+den Inhalt auch ohne JavaScript öffnen kann. Der Messknoten muss mit
+ausgeblendet sein. Entferne die Klasse beim ersten Öffnen, damit der native
+Beobachter die Änderung an `class` erfassen kann. Danach verwaltet `details`
+das Auf- und Zuklappen. Bei einem Server-Postback mit Feldfehlern liefert das
+Projekt den betroffenen Bereich offen aus.
+[Natives `details`](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-details-element) ·
+[Gravity-Forms-Render-Hook](https://docs.gravityforms.com/gform_post_render_script/).
+
+Prüfe jede betroffene Route mit dem installierten Originalplugin:
+
+- Starte pro Fall mit einem frischen Browserkontext. Erfasse Start, Abschluss
+  und Fehler der tatsächlichen Modulabrufe ab Navigation. Warte, bis die
+  regulären Gravity-Forms-Skripte geladen sind. Das Zählermodul darf bei
+  geschlossenem Bereich noch nicht angefordert sein. Wechsle in einem eigenen
+  Lauf rasch auf eine andere Seite, ohne vorher zu öffnen. Ein weiteres
+  Formular mit Zeichenlimit kann dasselbe Modul laden und muss beim Vergleich
+  berücksichtigt werden.
+- Öffne `summary` per Tastatur, wechsle ins Textfeld und tippe einen
+  bekannten Wert. Prüfe den Modulabruf nach dem Öffnen und den angezeigten
+  Zeichenzähler. Schliesse und öffne erneut. Wert und Zähler sollen erhalten
+  bleiben. Prüfe mit einer weiteren Eingabe, dass genau ein Zähler reagiert.
+- Löse im normalen Übermittlungsweg einen serverseitigen Feldfehler aus.
+  Prüfe den offenen Bereich, Fehlerhinweis, Fokus und den erhaltenen
+  Text. Korrigiere den Fehler und prüfe die native Bestätigung. Bei AJAX
+  auch die Fehlerausgabe nach dem tatsächlichen Austausch des Formulars prüfen.
+- Prüfe einen frischen Direktaufruf und einen Link auf derselben Seite mit
+  dem exakten, im HTML gerenderten Formularanker. Das richtige Formular
+  muss sichtbar und erreichbar sein. Falls das Projekt einen Fragment-Handler
+  braucht, löse die vollständige ID auf und prüfe, dass das Ziel zu diesem
+  Formular gehört. Eine fremde ID mit demselben Präfix darf den Bereich nicht
+  öffnen. Prüfe ohne JavaScript das native Aufklappen per Tastatur sowie den
+  unterstützten Postback oder den vorgesehenen Ersatzweg.
+  [Gravity-Forms-Formularanker](https://docs.gravityforms.com/gform_confirmation_anchor/) ·
+  [HTML-Fragmente und Scrollen](https://html.spec.whatwg.org/multipage/browsing-the-web.html#scroll-to-the-fragment).
+
+Lokale Stichprobe mit WordPress 7.1.4 und Gravity Forms 3.3.0 in Chromium 156
+und Firefox 157. Ohne die begrenzte CSS-Regel wurde das Zählermodul bereits
+beim geschlossenen Bereich geladen. Mit der Regel blieb der Abruf bis zum
+Öffnen aus, auch beim frühen Seitenwechsel. Direktlinks, erhaltene Eingaben
+beim Wiederöffnen und der native Postback mit Feldfehler, Korrektur und
+Bestätigung wurden mit einem Testformular geprüft. Mit und ohne JavaScript
+blieb der eingegebene Text bis zum gespeicherten Testeintrag erhalten.
+`tests/performance-critical.php` prüft zusätzlich mit WordPress 6.8.12 und
+7.1.4, dass ein Feld mit Zeichenlimit bei der nativen Auslieferung bleibt.
+AJAX und andere Projektlayouts brauchen ihren eigenen Browserlauf.
+
 ### Betreff und ausgefüllte Angaben
 
 Wenn eine Anfrageart steuert, welche Angaben angezeigt werden, binde die

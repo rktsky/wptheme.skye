@@ -158,6 +158,8 @@ zur Abnahme:
 - [Formular-CSS vor dem ersten Formular](forms-native-contracts.md#erste-formularausgabe-und-css)
   sowie [Betreff und ausgefüllte Angaben](forms-native-contracts.md#betreff-und-ausgefüllte-angaben)
   über den nativen Ablauf prüfen.
+- [Formulare in geschlossenen Bereichen](forms-native-contracts.md#formulare-in-geschlossenen-bereichen)
+  vom ersten Modulabruf bis zu Tastatur, Formularanker und Serverfehlern prüfen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 

@@ -128,6 +128,9 @@ perf_check( $GLOBALS['perf_producer_calls'] === 0, 'Eligibility inspects hook re
 $protected_form = $form;
 $protected_form['enableHoneypot'] = true;
 perf_check( ! CriticalStyles::supported_form( $protected_form ), 'Native honeypot forms retain the complete blocking Basic/HP delivery path.' );
+$counter_field = new GF_Field_Text();
+$counter_field->maxLength = 40;
+perf_check( ! CriticalStyles::supported_form( array( 'id' => 3, 'fields' => array( $counter_field ) ) ), 'A field with a native character counter keeps ordinary delivery and initialization.' );
 $adapter = array( $controls, 'gravityforms' );
 remove_filter( 'gform_field_content', $adapter, 20 );
 add_filter( 'gform_field_content', $adapter, 20, 4 );
@@ -300,4 +303,6 @@ class GF_Field_Text {
 	public $type = 'text';
 	/** @var string Native built-in width policy checked before layout-sensitive work. */
 	public $size = 'large';
+	/** @var int|null Native character limit, when configured. */
+	public $maxLength = null;
 }
