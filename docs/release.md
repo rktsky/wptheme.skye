@@ -162,6 +162,10 @@ zur Abnahme:
   vom ersten Modulabruf bis zu Tastatur, Formularanker und Serverfehlern prüfen.
 - [Vorauswahl in bedingten Feldern](forms-native-contracts.md#vorauswahl-in-bedingten-feldern)
   bei der Initialisierung, nach Feldersatz und nach manuellem Leeren prüfen.
+- [Formulargeometrie und verzögert geladene Bilder](performance.md#formulargeometrie-und-verzögert-geladene-bilder)
+  bei Formularen prüfen, die während des Aufbaus vorübergehend zusammenfallen.
+- [Warnungen im WP-CLI-Administrationskontext](testing-setup.md#wp-cli-im-administrationskontext)
+  mit einem Kontrollaufruf und dem regulären Backend abgleichen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 

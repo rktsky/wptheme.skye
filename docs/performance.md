@@ -85,6 +85,33 @@ Ab 3.3 behalten zusätzliche native Formular-/Script-Produzenten die vollständi
 
 Progressive Formularinitialisierung gilt zusätzlich nur für den überprüften nativen Text-/E-Mail-Einzelfeldvertrag ohne unbekannte Add-ons, dynamische Layouts oder eigene Initialisierer. Der ursprüngliche Providerkörper, Aufrufkontext und die Argumente bleiben unverändert und werden pro Aufruf genau einmal freigegeben. Unbekannte Formulare behalten normale Styles und native Initialisierung. `FormControls` ergänzt nur Klassen an tatsächlichen Provider-/Kommentar-/Sucheingaben über die WordPress-HTML-API; Werte, Nonces, Reihenfolge und Accessibilityattribute werden nicht rekonstruiert.
 
+### Formulargeometrie und verzögert geladene Bilder
+
+Hat ein bedingtes Formular bis zur Initialisierung vorübergehend keine Höhe,
+können darunterliegende Bilder bereits vor dem ersten Scrollen in die
+Ladedistanz des Browsers rücken. Prüfe dieselbe Route mit frischen
+Browserkontexten, gleichem Seitenstand, Viewport, DPR und Netzprofil. Beginne ohne
+Scrollen und halte die Formularinitialisierung für einen Vergleichslauf
+zurück. Erfasse getrennt:
+
+- Höhe des Formularbereichs und Position der nachfolgenden Bilder vor und
+  nach der Initialisierung.
+- Tatsächliche Bildabrufe und übertragene Bildbytes bis zum ersten Scrollen.
+- Auswahl der responsiven Bilddatei, erfolgreiche Dekodierung und sichtbare
+  Darstellung, nachdem die Bilder durch normales Scrollen erreicht wurden.
+
+Halte den mobilen Lighthouse-Lauf separat fest. Die Gesamtzahl der Anfragen
+kann gleich bleiben, obwohl der Browser einzelne Bilder später lädt.
+[Natives Lazy Loading für Bilder](https://web.dev/articles/browser-level-image-lazy-loading).
+
+Falls eine Platzreserve messbar hilft, begrenze sie auf den Aufbau der
+betroffenen Komponente und ihre geprüften Ansichtsbreiten. Sie endet bei
+fertiger Initialisierung und läuft auch bei ausbleibendem Skript selbstständig
+ab. Prüfe langsame und blockierte Skripte, deaktiviertes JavaScript und
+reduzierte Bewegung. Rufe die tatsächliche Formularsprungmarke und eine
+Sprungmarke darunter direkt auf. Prüfe, ob das Ziel nach Freigabe oder Ablauf
+der Reserve sichtbar und erreichbar bleibt.
+
 ## Suche mit JavaScript
 
 Liefere das native Suchformular im HTML aus. Wenn eine später geladene

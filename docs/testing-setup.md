@@ -47,6 +47,27 @@ Das Theme wird als Symlink auf diesen Quellcheckout eingebunden. `tests/site-fix
 
 Die Archive werden vor dem Entpacken anhand fester SHA-256-Werte geprüft. Die Extraktion akzeptiert nur sichere relative Paketpfade und reguläre Dateien/Verzeichnisse. Links, verschlüsselte ZIP-Einträge, Traversal und übergrosse Archive werden zurückgewiesen. Das originale `db.copy` des SQLite-Plugins wird bytegleich als `wp-content/db.php` kopiert; seine vorgesehenen Pfad-Fallbacks machen Laufzeitpatches oder Text-Ersetzungen überflüssig. Quelle und Prüfsumme der verwendeten Originalarchive stehen im privaten `provenance.json` der Einrichtung.
 
+## WP-CLI im Administrationskontext
+
+Bei WP-CLI 2.12.0 mit WordPress 7.2 wurden mit `--context=admin` Warnungen
+zu leeren globalen Menüarrays bereits beim Bootstrap beobachtet. Sie traten
+im Kontrolllauf auch ohne das Projekttheme auf. Prüfe solche Warnungen in
+einer Wegwerf-Installation mit dem unveränderten WP-CLI. Vergleiche den
+betroffenen Aufruf mit einem lesenden Kontrollbefehl wie
+`wp option get stylesheet --context=admin`. Führe diesen auch im normalen
+CLI-Kontext aus. Wiederhole die Kontrolle mit einem WordPress-Standardtheme
+bei gleicher Core-, PHP- und Plugin-Version.
+
+Lass die Warnung sichtbar und erfasse Standardausgabe, Standardfehlerausgabe
+und Exitstatus getrennt. Ein Stacktrace mit `DEBUG_BACKTRACE_IGNORE_ARGS`
+zeigt, ob die Meldung vor dem eigentlichen Befehl entsteht. Vergleiche den
+Menüstand zum Zeitpunkt der Warnung mit dem Stand nach der Registrierung.
+Ermittle die tatsächlich aktive Benutzerrolle zum Zeitpunkt der Warnung.
+Prüfe mit dieser Rolle den betroffenen Bildschirm im regulären,
+angemeldeten WordPress-Backend.
+[WP-CLI-Admin-Kontext in 2.12.0](https://github.com/wp-cli/wp-cli/blob/v2.12.0/php/WP_CLI/Context/Admin.php) ·
+[PHP-Stacktrace ohne Argumente](https://www.php.net/manual/en/function.debug-backtrace.php).
+
 ## Geprüfte Quellen und Nachweise
 
 Die Prüfsummen wurden am 03.11.2026 für die über HTTPS bezogenen Originalarchive festgehalten:
