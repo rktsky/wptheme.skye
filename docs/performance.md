@@ -154,6 +154,22 @@ Wiederhole den Lauf ohne JavaScript.
 [Schrittweiser Seitenaufbau](https://web.dev/learn/performance/understanding-the-critical-path) ·
 [Platz für nachgeladene Inhalte](https://web.dev/articles/optimize-cls).
 
+### Navigation in gestreamtem HTML
+
+Halte die HTML-Antwort an mehreren Stellen der Navigation an. Warte pro
+Schnitt, bis der Browser die bereits gelieferten Elemente sichtbar
+gerendert hat. Miss einen Schnitt innerhalb der Menüpunkte separat.
+Prüfe danach, wie einzeln eintreffende Symbole und Handlungslinks die
+Anordnung verändern. Vergleiche pro Schnitt die Positionen der bereits
+sichtbaren Elemente mit der vollständigen Ausgabe. Prüfe dort auch die
+Lese- und Fokusreihenfolge.
+
+Wenn ein späteres Bedienelement eine bekannte Breite hat, kann das
+CSS-Raster seinen Platz früh reservieren. Die Spalten für Beschriftungen
+sollen mit den tatsächlichen Texten wachsen und bei Bedarf umbrechen.
+Prüfe, ob die reservierte Breite bei langen Beschriftungen und schmaler
+Ansicht weiterhin passt.
+
 ## SVG-Animationen
 
 Miss bei CSS-Transforms auf SVG-Gruppen oder -Pfaden zusätzlich zu CLS die

@@ -145,6 +145,8 @@ zur Abnahme:
   nach redaktionellen Änderungen und mit der tatsächlichen Bildwahl im Browser prüfen.
 - [Gestreamtes HTML](performance.md#gestreamtes-html) bei Komponenten mit
   überlagerten Medien und verzögert eintreffendem Layout prüfen.
+  Bei [gestreamter Navigation](performance.md#navigation-in-gestreamtem-html)
+  auch einen Schnitt innerhalb der Menüpunkte messen.
 - [CSS beim ersten und erneuten Aufruf](performance.md#css-beim-ersten-und-erneuten-aufruf)
   getrennt messen, wenn das Projekt Styles zusammenfasst, aufteilt oder einbettet.
 - [Gemeinsame Komponenten in Teil-Stylesheets](performance.md#gemeinsame-komponenten-in-teil-stylesheets)
@@ -152,6 +154,8 @@ zur Abnahme:
 - [Galerien und Bildlegenden](media.md#galerien-und-bildlegenden) auf Gesten,
   Bildabrufe und die Textgrenzen innerhalb der Komponente prüfen. Bei Tabellen
   zusätzlich mehrzeilige Überschriften und ihren Abstand zu Trennlinien messen.
+- [Vorschauen mit variablen Bildlegenden](media.md#vorschauen-mit-variablen-bildlegenden)
+  auf sichtbare Handlungslinks und rechtzeitige Bildanzeige beim Scrollen prüfen.
 - [Horizontale Vorschaulisten](media.md#horizontale-vorschaulisten) auf frühe
   Bildabrufe, erreichbare Grossbilder und die Auswahlkontur nach einem Breitenwechsel prüfen.
 - [Komponentenkontexte](components.md#komponenten-laden) auf reservierte

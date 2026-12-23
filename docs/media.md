@@ -95,6 +95,30 @@ Ausschnitt der gerenderten Komponente zeigt auch Überlagerungen durch
 CSS-Pseudoelemente. Die Textrechtecke lassen sich im Browser mit einem
 DOM-`Range` ermitteln. [Textrechtecke im Browser](https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects).
 
+### Vorschauen mit variablen Bildlegenden
+
+Prüfe neben der Höhe der Vorschau die tatsächlichen Textgrenzen, die
+vollständige Sichtbarkeit des Handlungslinks und die Position der
+nachfolgenden Sprungmarke. Verwende kurze und lange Bildlegenden. Ein
+leeres Rasterelement mit Seitenverhältnis kann die Mindestgrösse vorgeben.
+Text und Link bleiben in derselben Rasterzelle im normalen Layout und
+können diese bei Bedarf vergrössern.
+
+Falls `content-visibility: auto` Renderarbeit einspart, begrenze es auf die
+Bildfläche. Trifft ein bald sichtbares Bild im Querformat dadurch zu spät
+ein, gib die zugehörige Bildgruppe schon beim Annähern zur Ansicht frei.
+Die Freigabe soll unabhängig von der Animation erfolgen. Behalte die
+nativen Bildquellen und prüfe ihre Anzeige auch ohne JavaScript.
+[CSS `content-visibility`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility) ·
+[Sichtbarkeitsgrenze des Observers](https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/rootMargin).
+
+Verfolge in Chromium, Firefox und WebKit jedes Bild einzeln beim Scrollen
+in Richtung des sichtbaren Bereichs. Prüfe Abruf, Dekodierung und Anzeige
+im Hoch- und Querformat. Prüfe den Handlungslink auch per Tastatur. Bei
+langen Texten dürfen weit entfernte Folgefotos später laden. Erfasse
+Abrufzahlen und Speed Index getrennt und prüfe das Zeitlimit mit dem
+vereinbarten Messprofil.
+
 ### Horizontale Vorschaulisten
 
 Miss bei langen horizontalen Bildleisten in einem frischen Browserkontext,
