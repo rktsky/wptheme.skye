@@ -116,6 +116,11 @@ $critical = new CriticalStyles();
 $form = array( 'id' => 3, 'fields' => array( new GF_Field_Text() ) );
 $controls = new \Rocketsky\Skye\Packages\FormControls();
 perf_check( CriticalStyles::supported_form( $form ), 'The exact owned class-only control adapters remain compatible with native simple forms.' );
+foreach ( array( 'fixed', 'slide' ) as $layout ) {
+	$column_form = $form;
+	$column_form['columnLayout'] = $layout;
+	perf_check( ! CriticalStyles::supported_form( $column_form ), 'The native column layout keeps ordinary delivery: ' . $layout );
+}
 $GLOBALS['perf_producer_calls'] = 0;
 $producer = 'perf_foreign_markup';
 foreach ( array( 'gform_get_form_filter', 'gform_get_form_filter_3', 'gform_field_content', 'gform_field_content_3_8', 'gform_field_input_3_8', 'gform_form_tag', 'gform_form_after_open_3', 'gform_post_render_script', 'gform_submit_button' ) as $hook ) {
@@ -296,13 +301,13 @@ class GFFormDisplay {
 /** Supply a column-layout boundary without calling plugin internals or storage. @since 3.0.0 */
 class GFCommon {
 	/**
-	 * Return the controlled native fill layout used by the production eligibility check.
+	 * Supply the saved column layout to exercise the production eligibility check.
 	 * @since 3.0.0
 	 * @param array $form Existing form configuration.
-	 * @return string Effective native column mode.
+	 * @return string Column mode configured by the test.
 	 */
 	public static function get_form_column_layout( $form ) {
-		return 'fill';
+		return $form['columnLayout'] ?? 'fill';
 	}
 }
 /** Represent a known built-in field shape without rendering or storing an entry. @since 3.0.0 */

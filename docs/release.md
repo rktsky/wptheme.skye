@@ -150,6 +150,8 @@ zur Abnahme:
 - [Galerien und Bildlegenden](media.md#galerien-und-bildlegenden) auf Gesten,
   Bildabrufe und die Textgrenzen innerhalb der Komponente prüfen. Bei Tabellen
   zusätzlich mehrzeilige Überschriften und ihren Abstand zu Trennlinien messen.
+- [Horizontale Vorschaulisten](media.md#horizontale-vorschaulisten) auf frühe
+  Bildabrufe, erreichbare Grossbilder und die Auswahlkontur nach einem Breitenwechsel prüfen.
 - [Komponentenkontexte](components.md#komponenten-laden) auf reservierte
   Schlüssel prüfen. Linkbeschriftung und Ziel gemeinsam abnehmen.
 - [Lokale Skriptpakete](performance.md#lokale-skripte-bündeln) auf native
@@ -158,6 +160,8 @@ zur Abnahme:
 - [Formular-CSS vor dem ersten Formular](forms-native-contracts.md#erste-formularausgabe-und-css)
   sowie [Betreff und ausgefüllte Angaben](forms-native-contracts.md#betreff-und-ausgefüllte-angaben)
   über den nativen Ablauf prüfen.
+- Das [Spaltenlayout einfacher Gravity-Forms-Formulare](forms-native-contracts.md#spaltenlayout-bei-einem-feld-pro-zeile)
+  pro Formular anhand von Darstellung, gespeicherten Werten und Modulabrufen abnehmen.
 - [Formulare in geschlossenen Bereichen](forms-native-contracts.md#formulare-in-geschlossenen-bereichen)
   vom ersten Modulabruf bis zu Tastatur, Formularanker und Serverfehlern prüfen.
 - [Vorauswahl in bedingten Feldern](forms-native-contracts.md#vorauswahl-in-bedingten-feldern)

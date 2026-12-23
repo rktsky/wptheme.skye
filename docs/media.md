@@ -95,6 +95,31 @@ Ausschnitt der gerenderten Komponente zeigt auch Überlagerungen durch
 CSS-Pseudoelemente. Die Textrechtecke lassen sich im Browser mit einem
 DOM-`Range` ermitteln. [Textrechtecke im Browser](https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects).
 
+### Horizontale Vorschaulisten
+
+Miss bei langen horizontalen Bildleisten in einem frischen Browserkontext,
+welche Miniaturen der Browser vor der ersten Interaktion tatsächlich lädt.
+Auch `loading="lazy"` kann Abrufe für Miniaturen auslösen, die ausserhalb des
+sichtbaren Teils der Leiste liegen. Vergleiche bei gleicher Ansichtsbreite,
+Pixeldichte und Ausgangsposition und wiederhole den Vergleich beim
+senkrechten Vorbeiscrollen.
+
+Falls das Projekt diese Abrufe verzögert, reserviere die endgültige
+Bildfläche und behalte das serverseitig gerenderte responsive Bildmarkup in
+einem `template`. Ein `IntersectionObserver` beobachtet die Vorschauknöpfe
+relativ zur scrollbaren Leiste. Beim Fokussieren oder Auswählen wird die
+Vorschau sofort eingesetzt. Prüfe auch den Fall ohne Observer, in dem alle
+Miniaturen verfügbar bleiben, sowie ohne JavaScript, in dem die normalen
+Links zu den Grossbildern erreichbar bleiben.
+[HTML-Template](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/template) ·
+[IntersectionObserver mit eigenem Wurzelelement](https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/root).
+
+Wähle eine weiter hinten liegende Miniatur und verkleinere und vergrössere
+die Ansicht im selben Tab. Prüfe, ob das Bild ausgewählt bleibt und die
+vollständige Auswahlkontur innerhalb der sichtbaren Leiste liegt. Prüfe die
+gerenderte Kontur oder beziehe ihre Breite und ihren Abstand in die Messung
+ein. Der Zähler allein zeigt diesen Beschnitt nicht.
+
 ## Abschalten, Wechsel und Bereinigung
 
 Ein eigenes Deployment-/Projektplugin kann die Optimierung über den dokumentierten Policyfilter deaktivieren:

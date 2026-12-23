@@ -259,6 +259,36 @@ enthält, müssen Betrag und Währung mit dem gespeicherten Eintrag
 übereinstimmen. Reale Mailzustellung und Zahlungen für den Test sperren.
 [Merge-Tags](https://docs.gravityforms.com/merge-tags-reference/).
 
+### Spaltenlayout bei einem Feld pro Zeile
+
+Wenn jedes Feld eine ganze Zeile belegt, prüfe «Fill» als native
+Spaltenlayout-Einstellung im Gravity-Forms-Editor. Prüfe jede Formularseite
+und die Zeilen mit abhängigen Feldern. Bei «Fixed» und «Slide» können
+zusätzliche Layoutmodule geladen werden. Die Wahl bleibt eine gespeicherte
+Einstellung des konkreten Formulars. Skyes progressive Auslieferung
+akzeptiert «Fill» nur zusammen mit den übrigen Kriterien für einfache
+Formulare. Prüfe den tatsächlich gespeicherten Wert im Formular.
+[Spaltenlayout in Gravity Forms](https://docs.gravityforms.com/form-settings/).
+
+Vergleiche vor und nach einer Umstellung bei denselben Ansichtsbreiten
+Feldreihenfolge, Geometrie, bedingte Felder und berechnete Preise. Prüfe
+auch den Tastaturablauf. Erfasse in frischen Browserkontexten die
+tatsächlichen Modulabrufe und Fehler. Bei geschlossenen Bereichen beginne
+die Aufzeichnung vor dem Öffnen. Wechsle in einem eigenen Durchlauf direkt
+nach dem Aufruf zur nächsten Seite, auch in Firefox. Beurteile die
+Netzwerkanfragen anhand der installierten Pluginversion und lass
+Gravity Forms die Module aus seiner gespeicherten Formularkonfiguration
+bestimmen.
+
+Lies bei einer Änderung per GFAPI die gespeicherte Formulardefinition in
+einem frischen Request nochmals ein. Das erste Speichern kann die
+Reihenfolge der obersten Metaschlüssel ändern. Vergleiche diese Ebene
+nach Schlüsseln. Vergleiche ausser der beabsichtigten Layoutänderung alle
+verschachtelten Werte und Typen sowie die Reihenfolge der Felder. Erfasse
+Feldobjekte für den Vergleich über ihre Klasse und ihre öffentlichen
+Eigenschaften.
+[Formulare über GFAPI aktualisieren](https://docs.gravityforms.com/updating-forms-with-the-gfapi/).
+
 ## Weiterverarbeitung nach der Übermittlung
 
 `gform_after_submission` läuft auch für als Spam gespeicherte Einträge. Eigene
