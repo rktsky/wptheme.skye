@@ -124,12 +124,18 @@ Konfigurations-IDs, inaktive Entwürfe, Formular-UI und Footertexte werden
 nicht als Seiteninhalt angehängt. Überschriftenebenen, reale Links und Bilder
 entsprechen den tatsächlichen Templates.
 
-Nach einer relevanten Änderung ruft das Projekt
-`analysis.refresh( 'customer' )` auf. Dazu gehören Texteingaben, TinyMCE-Änderungen,
-Auswahl, neue/gelöschte/sortierte Zeilen und Quellenwechsel. Es werden nur die
-eigenen Kontrollen beobachtet. Der Aufruf bündelt mehrere Ereignisse für
-100 ms und verwendet Yoasts `pluginReloaded()`; er speichert und lädt keine
-Inhalte. `register()` bestätigt die Annahme des Callbacks, auch wenn Yoast
+Skye aktualisiert die Analyse beim Quellenwechsel und bei der Bildwahl im
+aktiven Seitenbaukasten. Der ACF-Mediathekdialog kann das Ereignis `change`
+am versteckten Eingabefeld ausschliesslich über jQuery auslösen. Der Adapter
+beobachtet deshalb Bild- und Galeriefelder am gemeinsamen Baukasten. Das
+erfasst auch neu eingefügte Zeilen. ACF-Kopiervorlagen und Felder ausserhalb
+des Baukastens bleiben ausgenommen. Das ACF-Add-on lädt die Anhangsdaten.
+
+Für weitere Änderungen an der eigenen Projektion ruft der Projektadapter
+`analysis.refresh( 'customer' )` auf, etwa nach Texteingaben in TinyMCE oder
+dem Umsortieren einer Auswahl. Der Aufruf bündelt Ereignisse über 100 ms
+und verwendet Yoasts `pluginReloaded()`. Er speichert keine Inhalte.
+`register()` bestätigt die Annahme des Callbacks, auch wenn Yoast
 noch nicht bereit ist. `refresh()` liefert bis zur nativen Registrierung
 `false`. Eine asynchron geladene Projektdatei kann sich vor oder nach
 `YoastSEO:ready` anmelden.
@@ -206,6 +212,27 @@ ersetzen keine Prüfung offener roter/oranger Hinweise. Scores werden nie
 zugewiesen oder kopiert. Canonicals, Social-Bilder, JSON-LD und echte ungecachte
 Frontendabfragen separat kontrollieren; die Editoranzeige beweist diese
 Produktionsverträge nicht.
+
+### Bildwahl ohne weitere Eingabe
+
+Der [Browsertest](../tests/browser-yoast.cjs) läuft über
+[`tests/browser.cjs`](../tests/browser.cjs) mit dem jQuery der isolierten
+WordPress-Installation und beiden gebauten Skye-Skripten. Er lässt die
+erste Aktualisierung abschliessen und fügt danach eine Zeile ein. Für
+Bildfeld und Galerie erwartet er beim Auswählen und beim Entfernen je
+einen Aufruf von `pluginReloaded()`. Die Galerie löst dafür zwei unmittelbar
+aufeinanderfolgende Änderungen aus. Der Test ersetzt die Yoast-Schnittstelle
+und die Quellenwahl durch lokale Gegenstellen.
+
+Für die Prüfung mit Originalplugins eine neue ACF-Zeile anlegen und warten,
+bis Yoast die Zeile verarbeitet hat. In der Mediathek ein Bild wählen, das
+die Analyse noch nicht kennt. Danach weder tippen noch speichern. Im
+Netzwerkprotokoll zuerst prüfen, ob `query-attachments` die gewählte ID in
+`query[post__in]` enthält. Der Abruf der Mediathekliste genügt dafür nicht.
+Dann die Bild-URL und den Alt-Text in der laufenden Analyse kontrollieren.
+Nach dem Entfernen müssen beide verschwinden. Den Ablauf mit einer anderen
+Datei in der Galerie wiederholen. Ein manueller Aufruf von `collectData()`
+kann die fehlende Aktualisierung selbst auslösen und den Fehler verdecken.
 
 ### Dynamische Übersichten
 

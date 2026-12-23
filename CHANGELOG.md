@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Im aktiven Seitenbaukasten aktualisiert Skye die Yoast-Analyse auch dann, wenn Du ein Bild in einem ACF-Bildfeld oder einer Galerie auswählst oder entfernst und danach nichts mehr eintippst.
+
 ## 3.6.0
 
 - Der Projektstarter `tools/start-project.php` erstellt ein eigenständiges Theme aus einem geprüften lokalen Release-Tag. Die Architekturprüfung erkennt nach einem Merge verbliebene Skye-Textdomains und eine fehlende oder abweichende Registrierung.

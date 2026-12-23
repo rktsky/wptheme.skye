@@ -1,5 +1,5 @@
 /* Bind Yoast's native collector to the verified current content-source controller. */
-( function ( window, document ) {
+( function ( $, window, document ) {
 	'use strict';
 	const id = window.SkyeYoastAnalysisConfig?.id;
 	if ( typeof id !== 'string' || ! /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test( id ) ) return;
@@ -12,9 +12,11 @@
 	 * @returns {string|null} Current builder/editor source, or an unknown native fallback.
 	 */
 	function source() {
-		if ( ! controller || window.SkyeContentSources !== controller || typeof controller.getSource !== 'function' ) return null;
-		const selected = controller.getSource();
-		return selected === 'builder' || selected === 'editor' ? selected : null;
+		if ( ! controller || window.SkyeContentSources !== controller ) return null;
+		try {
+			const selected = controller.getSource();
+			return selected === 'builder' || selected === 'editor' ? selected : null;
+		} catch { return null; }
 	}
 
 	/**
@@ -30,12 +32,21 @@
 		const current = window.SkyeContentSources;
 		if ( ! analysis || typeof analysis.setSource !== 'function' || typeof analysis.refresh !== 'function' ) return;
 		if ( ! controller && current && typeof current.getSource === 'function' ) controller = current;
-		let selected = null;
-		try { selected = source(); } catch { /* Retain the native path for unavailable controllers. */ }
-		if ( ! connected && selected ) connected = analysis.setSource( id, source );
-		if ( connected ) analysis.refresh( id );
+		if ( ! connected ) {
+			if ( ! source() || ! analysis.setSource( id, source ) ) return;
+			connected = true;
+			// ACF can notify only jQuery on hidden inputs, including those in newly added rows.
+			$( '#post [data-skye-content-source-panel="builder"]' ).on(
+				'change.skyeYoastMedia',
+				'.acf-field-image input[type="hidden"], .acf-field-gallery input[type="hidden"]',
+				function () {
+					if ( ! this.closest( '.acf-clone' ) && source() === 'builder' ) analysis.refresh( id );
+				}
+			);
+		}
+		analysis.refresh( id );
 	}
 
 	document.addEventListener( 'skye:content-source:change', connect );
 	connect();
-} )( window, document );
+} )( jQuery, window, document );

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {annotateGitHubError} = require('../tools/testing/github-errors.cjs');
+const assertYoastMedia = require('./browser-yoast.cjs');
 const playwright = require(process.env.SKYE_PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname, '..');
 const origin = 'http://127.0.0.1:8973';
@@ -35,6 +36,9 @@ async function run() {
 	const browser = await playwright[engine].launch(options);
 	const result = {engine, version: browser.version(), platform: process.platform, wordpress: data.wordpress, emulation: [], cases: [], checks: 0};
 	try {
+		await assertYoastMedia(browser);
+		result.cases.push({name: 'yoast-media-changes'});
+		result.checks += 8;
 		for (const width of [320, 390, 768, 1440]) {
 			const context = await browser.newContext({viewport: {width, height: 900}});
 			await context.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());

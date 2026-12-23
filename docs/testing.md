@@ -1,5 +1,48 @@
 # Tatsächlicher Prüfnachweis
 
+## Yoast nach der Bildwahl im Seitenbaukasten
+
+Am 24.12.2026 blieb auf dem Stand `43800c2` der Abruf der Anhangsdaten
+aus, wenn die erste Analyse einer neuen Zeile bereits abgeschlossen war.
+Bei schneller Bildwahl konnte die noch ausstehende Analyse der Zeile das
+Bild zufällig mitnehmen. Der [Browsertest](../tests/browser-yoast.cjs)
+meldete mit dem alten Skript beim Auswählen des ersten Bilds keinen Aufruf
+von `pluginReloaded()`.
+
+Mit der Korrektur bestand der Test in Chrome 159.0.8154.113, Firefox 153.0
+und WebKit 26.4 auf macOS. Er verwendet jQuery 3.7.1 aus WordPress 7.1.4.
+Änderungen in Kopiervorlagen, ausserhalb des Baukastens, bei aktivem
+Standardeditor sowie bei einem fehlerhaften oder ausgetauschten
+Quellencontroller lösten keine Aktualisierung aus.
+
+Für die [Prüfung mit Originalplugins](yoast-analysis.md#bildwahl-ohne-weitere-eingabe)
+lief der Classic Editor 1.7.0 in Chrome auf WordPress 7.1.4 mit ACF PRO
+6.8.12, Yoast SEO 28.8 und ACF Content Analysis for Yoast SEO 3.2.
+Im neu eingefügten Element lösten das Bildfeld und die Galerie je einen
+Abruf für die gewählte Anhang-ID aus. Eine nachgelagerte Yoast-Modifikation
+zeigte die URL und den Alt-Text der jeweiligen Datei. Beim Entfernen
+verschwanden beide Angaben. Während der Prüfung gab es keine Texteingabe,
+keinen Speicheraufruf und keinen manuellen Aufruf von `collectData()`.
+
+Unter Linux lief `tests/browser.cjs` lokal mit Playwright 1.64.1 in
+Chromium 156.0.8078.80, Firefox 157.0 und WebKit 27.2 vollständig durch.
+Auf dem Mac bestand der gesamte Lauf in Chrome und Firefox. WebKit 26.4
+übersprang dort nach dem bestandenen Medientest beim ersten Tab den
+Sprunglink. Dasselbe Verhalten zeigte eine HTML-Seite mit einem Link und
+einem Button ohne Skye. Auf beiden Seiten erreichte die Tastenkombination
+Option und Tab den Link. Enter setzte den Fokus auf den Hauptinhalt.
+Die Tastaturprüfung blieb unverändert.
+
+Mit Node 14.21.3 liefen Build und Watch. Unter Node 24.24.0 bestanden alle
+58 JavaScript-Tests. Auf WordPress 6.8.12 und 7.1.4 bestanden mit PHP 8.3.37
+jeweils alle 23 PHP-Testprozesse.
+
+Die [Ereignisdelegation in jQuery](https://api.jquery.com/on/) erfasst
+nachträglich eingefügte Felder. Für die [ACF-Ereignisse](https://www.advancedcustomfields.com/resources/javascript-api/)
+und die [Yoast-Analyse](https://developer.yoast.com/customization/yoast-seo/adding-custom-data-analysis/)
+wurden im unveränderten Add-on die Ereignisbehandlung in `js/src/app.js`
+und der Anhangsabruf in `js/src/cache/cache.attachments.js` geprüft.
+
 ## Yoast und dynamische Übersichten
 
 Am 24.12.2026 bestanden die [sieben Auswahlfälle](yoast-analysis.md#dynamische-übersichten)
