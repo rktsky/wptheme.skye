@@ -1,5 +1,56 @@
 # Tatsächlicher Prüfnachweis
 
+## Yoast und dynamische Übersichten
+
+Am 24.12.2026 bestanden die [sieben Auswahlfälle](yoast-analysis.md#dynamische-übersichten)
+mit WordPress 6.8.12 und 7.1.4, PHP 8.3.37 und SQLite Database Integration 3.1.3.
+Auf beiden Installationen liefen alle 23 PHP-Testprozesse durch. Die Fälle
+verwenden gespeicherte Beziehungen und echte Beitragsbilder. Jeder Testlauf
+entfernt die selbst angelegten Beiträge, Anhänge und Dateien. Mit Yoast SEO
+28.8 auf WordPress 7.1.4 lieferte auch die originale Bildsuche für alle sieben
+Auswahlen die erwarteten URLs in der richtigen Reihenfolge.
+
+Mit Node 24.24.0 bestanden 58 Tests, davon 15 für die Yoast-Anbindung.
+Der zusätzliche Bildtest behielt im Analyseinhalt zwei absichtliche Verwendungen
+desselben Bilds und ein weiteres Bild mit gleichem Alt-Text. Build und Watch
+liefen separat mit Node 14.21.3. Die PHP-Prüfung erfasste 124 Dateien für
+Syntax und Architektur. Der Formatter prüfte 123 Dateien ohne Änderungsvorschlag.
+Die Prüfregeln und Ausschlüsse blieben unverändert.
+
+Für die Gegenprobe fehlte in einer temporären Kopie nur das Aufmacherbild
+der Analyse. Der PHP-Test meldete bereits beim ersten Element die Überschrift
+anstelle des Bilds. Der JavaScript-Test erkannte denselben Fehler vor dem
+Speichern. Auch eine doppelte Ausgabe, ein übernommener Formularwert, eine
+falsche Reihenfolge, ein fehlender Ersatzbeitrag und ein befülltes Alt-Attribut
+einer dekorativen Vorschau führten zum erwarteten Fehler.
+
+Zusätzlich lief der Classic Editor 1.7.0 in Chrome 159.0.8154.113 auf macOS
+mit WordPress 7.1.4, ACF PRO 6.8.12, Yoast SEO 28.8 und ACF Content Analysis
+3.2. Ein lokales Testlayout enthielt ein [ACF-Beziehungsfeld](https://www.advancedcustomfields.com/resources/relationship/).
+Eine nachgelagerte Yoast-Modifikation las den Inhalt unverändert aus. Im Editor
+bei 1440 × 950 CSS-Pixeln änderte sich der Aufmacher schon beim Umsortieren.
+Die öffentliche Seite im separaten Gastfenster bei 390 × 844 CSS-Pixeln
+behielt bis zum Speichern den bisherigen Stand. Nach dem Neuladen stimmten
+Karten und Analyse auch bei geänderter Auswahl, leerer Liste mit Ersatzbeitrag,
+ausschliesslich geschützten oder unveröffentlichten Zielen und erneuter
+Auswahl überein. Der Wechsel zum Standardeditor und zurück zeigte jeweils
+nur die aktive Quelle.
+
+Dieser Browserlauf war eine separate lokale Prüfung. Die automatisierten
+Tests verwenden die WordPress-Hooks und eine JavaScript-Gegenstelle für
+Yoast. Sie benötigen keine zusätzlichen Plugins. Das Testlayout und seine
+Feldzuordnung gehören nicht zum Theme. Die Bewertung einzelner SEO-Meldungen
+und die Bildwahl eines Kundenprojekts waren nicht Gegenstand der Prüfung.
+
+Für den Testaufbau gelten die WordPress-Vorgaben für
+[PHP](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/)
+und [DocBlocks](https://developer.wordpress.org/coding-standards/inline-documentation-standards/php/).
+Die Auswahl wird über [Beitragsmetadaten](https://developer.wordpress.org/reference/functions/update_post_meta/)
+gespeichert. Die Zuordnung der [Beitragsbilder](https://developer.wordpress.org/reference/functions/set_post_thumbnail/)
+und die [Bereinigung der Anhänge](https://developer.wordpress.org/reference/functions/wp_delete_attachment/)
+laufen über Core. Der Browser las die Ausgabe über die
+[öffentliche Yoast-Schnittstelle](https://developer.yoast.com/customization/yoast-seo/adding-custom-data-analysis/).
+
 ## Projektstart und Wechsel der Website · 23.12.2026
 
 Der [Projektstarter](project-start.md) erzeugte aus dem annotierten Tag

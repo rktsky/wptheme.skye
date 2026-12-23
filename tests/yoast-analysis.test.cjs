@@ -304,3 +304,63 @@ test('a controller ready before the coupler works with late Yoast and unknown co
 	throwing.couple();
 	assert.equal(throwing.plugins.length, 0);
 });
+
+test('unsaved overview changes replace the active cards and move the informative image with the lead', () => {
+	const {posts, cases} = require('./fixtures/yoast-overview.json');
+	const f = fixture();
+	const api = f.window.SkyeYoastAnalysis;
+	const editor = '<p>EDITOR_ONLY</p>';
+	const collector = '<p>COLLECTOR_ONLY</p><input value="FORM_ONLY">';
+	let mode = 'builder';
+	let selected = [];
+	f.window.SkyeContentSources = {getSource: () => mode};
+	f.couple();
+	assert.equal(api.register('fixture', original => {
+		if (mode === 'editor') return original;
+		const ids = selected.length ? [...new Set(selected)] : ['fallback'];
+		return ids.filter(id => (posts[id].status ?? 'publish') === 'publish' && !posts[id].password).map((id, index) => {
+			const {alt, title, excerpt} = posts[id];
+			return `<img src="/${id}.png" alt="${index ? '' : alt}"><h2><a href="/${id}/">${title}</a></h2><p>${excerpt}</p>`;
+		}).join('');
+	}), true);
+	const plugin = 'SkyeAnalysis-fixture';
+	assert.deepEqual(f.plugins.map(row => row.name), [plugin]);
+	assert.deepEqual(f.modifications.map(({type, name}) => [type, name]), [['content', plugin], ['content', plugin]]);
+	const deliveries = [];
+	f.app.pluginReloaded = name => deliveries.push({name, content: f.analyze(editor, collector)});
+	const check = (expected, label) => {
+		f.flush();
+		assert.deepEqual(deliveries.splice(0), [{name: plugin, content: expected}], label);
+	};
+	for (const [name, {selection, visible}] of Object.entries(cases)) {
+		selected = selection;
+		assert.equal(api.refresh('fixture'), true);
+		const expected = visible.map((id, index) => [
+			`<img src="/${id}.png" alt="${index === 0 ? posts[id].alt : ''}">`,
+			`<h2><a href="/${id}/">${posts[id].title}</a></h2>`,
+			`<p>${posts[id].excerpt}</p>`,
+		].join('')).join('');
+		check(expected, name);
+		mode = 'editor';
+		f.sourceChanged();
+		check(editor, name + ' in editor mode');
+		mode = 'builder';
+		f.sourceChanged();
+		check(expected, name + ' after returning to the builder');
+	}
+});
+
+test('a complete projection retains intentional image repetitions and equal alternatives', () => {
+	const f = fixture();
+	const api = f.window.SkyeYoastAnalysis;
+	const original = '<img src="/lake.png" alt="Lake">';
+	const detail = '<img src="/pier.png" alt="Lake">';
+	const editor = '<img src="/preview.png" alt="Lake">';
+	const overview = original + detail + original;
+	let source = 'builder';
+	assert.equal(api.setSource('fixture', () => source), true);
+	assert.equal(api.register('fixture', native => source === 'builder' ? overview : native), true);
+	assert.equal(f.analyze(editor, original), overview);
+	source = 'editor';
+	assert.equal(f.analyze(editor, original), editor);
+});

@@ -54,6 +54,7 @@ $cases = array(
 	array( 'image-candidates-native.php' ),
 	array( 'path-identity-fastpath.php' ),
 	array( 'yoast-analysis-native.php' ),
+	array( 'yoast-overview-native.php' ),
 	array( 'content-sources-native.php' ),
 	array( 'source-public-context-native.php' ),
 );

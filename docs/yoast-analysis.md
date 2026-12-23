@@ -207,6 +207,62 @@ zugewiesen oder kopiert. Canonicals, Social-Bilder, JSON-LD und echte ungecachte
 Frontendabfragen separat kontrollieren; die Editoranzeige beweist diese
 Produktionsverträge nicht.
 
+### Dynamische Übersichten
+
+Eine Übersicht kann in Yoast den richtigen Titel und Auszug enthalten, obwohl
+das Aufmacherbild fehlt. Deshalb vergleichen die Tests die Bildquelle und den
+Alt-Text jeder Karte zusammen mit der verlinkten Überschrift und dem Auszug.
+Die [Testdaten](../tests/fixtures/yoast-overview.json) führen Auswahl und
+erwartete Reihenfolge getrennt. Die erste sichtbare Karte trägt in diesem
+Beispiel das informative Bild. Alle weiteren Bilder haben ausdrücklich
+`alt=""`. Ein fehlendes Attribut fällt im Vergleich auf.
+
+Der [PHP-Test](../tests/yoast-overview-native.php) speichert die Auswahl in
+WordPress und liest sie nach `clean_post_cache()` erneut. Als Gast rendert er
+die [Beitragskarten](../components/posts/element.php). Als Administrator ruft
+er `wpseo_pre_analysis_post_content` mit derselben Seite auf. Der Beispielcode
+für `skye_yoast_analysis_content` erstellt die Analyse unabhängig vom Template.
+Der Test vergleicht zuerst die Karten mit der erwarteten Auswahl und danach
+die Analyse mit den Karten. Bei aktivem Yoast SEO prüft er zusätzlich die
+Bild-URLs aus `WPSEO_Content_Images::get_images()`.
+
+Der [JavaScript-Test](../tests/yoast-analysis.test.cjs) verwendet dieselben
+Fälle vor dem Speichern. Er liest bei jedem `pluginReloaded()` den Inhalt nach
+den registrierten Modifikationen und wechselt zwischen Baukasten und Editor.
+Der Beitrag des inaktiven Editors, doppelt gesammelte Karten und Formularwerte
+dürfen in der Analyse nicht erscheinen.
+
+| Änderung im Test | Erwartete Ausgabe |
+| --- | --- |
+| Ein Entwurf steht zuerst, ein öffentlicher Beitrag ist zweimal ausgewählt. | Der erste öffentliche Beitrag liefert den Aufmacher und erscheint einmal. |
+| Reihenfolge oder Auswahl ändern. | Das informative Bild und sein Alt-Text wechseln mit dem Aufmacher. |
+| Bei gleichem Aufmacher eine weitere Karte einfügen. | Die folgenden Links, Texte und Vorschaubilder folgen der neuen Reihenfolge. |
+| Nur Entwürfe, private und passwortgeschützte Beiträge auswählen. | Die Übersicht bleibt auch in der Analyse des Administrators leer. |
+| Die Auswahl leeren und wieder befüllen. | Der definierte Ersatzbeitrag erscheint nur bei leerer Auswahl. |
+
+Für den Einzellauf die [isolierte WordPress-Installation](testing-setup.md)
+mit aktivem Skye und dem aktuellen Build verwenden. `SKYE_SITE_ROOT` zeigt
+auf deren WordPress-Verzeichnis. Für den JavaScript-Test die separate
+Node-24-Laufzeit der CI verwenden.
+
+```sh
+php tests/yoast-overview-native.php
+"$SKYE_TEST_NODE" --test tests/yoast-analysis.test.cjs
+```
+
+Im Projekt dieselben Schritte mit dem echten Auswahlfeld und dem eigenen
+Adapter ausführen. Die öffentliche Seite muss bis zum Speichern den bisherigen
+Stand zeigen. Nach dem Speichern den Editor und die öffentliche Seite neu
+laden und erneut vergleichen. Welche Bilder informieren und was bei leerer
+Auswahl erscheint, bestimmt das Projekt.
+
+Bei doppelten Bildmeldungen die aktuelle Anhang-ID, den im Classic Editor
+tatsächlich angezeigten Zuschnitt und die Originalquelle im aktiven Inhalt
+vergleichen. Nur eine so belegte zusätzliche Editorvorschau darf entfallen.
+Auch einen Bildwechsel vor dem Speichern prüfen. Bewusst wiederholte Bilder
+und unterschiedliche Bilder mit demselben Alt-Text bleiben erhalten.
+Skye entfernt keine Bilder anhand eines Dateinamens oder einer festen Breite.
+
 ## Quellen
 
 Am 8. November 2026 wurden die
@@ -222,3 +278,9 @@ absichtlich nicht. Core-Verträge:
 [Objektberechtigung](https://developer.wordpress.org/reference/functions/current_user_can/),
 [Script-Registrierung](https://developer.wordpress.org/reference/functions/wp_register_script/)
 und [Script-Abhängigkeiten](https://developer.wordpress.org/reference/functions/wp_enqueue_script/).
+
+Für die Übersicht sind die Reihenfolge der [Beitragsabfrage](https://developer.wordpress.org/reference/functions/get_posts/),
+die [Bildattribute](https://developer.wordpress.org/reference/functions/wp_get_attachment_image/)
+und die Unterscheidung zwischen [fehlendem und leerem Attribut](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/get_attribute/)
+massgeblich. Den lokalen Lauf mit Originalplugins beschreibt der
+[Prüfnachweis](testing.md#yoast-und-dynamische-übersichten).

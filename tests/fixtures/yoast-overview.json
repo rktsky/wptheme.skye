@@ -1,0 +1,20 @@
+{
+	"posts": {
+		"lake": { "title": "Lake walk", "excerpt": "Start at the pier.", "alt": "Pier beside the lake" },
+		"trail": { "title": "Forest trail", "excerpt": "Follow the stream.", "alt": "Wooden bridge over the stream" },
+		"hill": { "title": "Hill path", "excerpt": "Climb past the farm.", "alt": "Farm below the summit" },
+		"fallback": { "title": "Station map", "excerpt": "Find the meeting point.", "alt": "Map of the station exits" },
+		"draft": { "title": "DRAFT_ONLY", "excerpt": "Draft copy", "alt": "Draft image", "status": "draft" },
+		"private": { "title": "PRIVATE_ONLY", "excerpt": "Private copy", "alt": "Private image", "status": "private" },
+		"locked": { "title": "PASSWORD_ONLY", "excerpt": "Protected copy", "alt": "Protected image", "password": "fixture" }
+	},
+	"cases": {
+		"selected": { "selection": ["draft", "lake", "locked", "trail", "private", "lake"], "visible": ["lake", "trail"] },
+		"reordered": { "selection": ["trail", "lake"], "visible": ["trail", "lake"] },
+		"changed": { "selection": ["hill", "trail"], "visible": ["hill", "trail"] },
+		"following": { "selection": ["hill", "lake", "trail"], "visible": ["hill", "lake", "trail"] },
+		"restricted": { "selection": ["draft", "locked", "private"], "visible": [] },
+		"cleared": { "selection": [], "visible": ["fallback"] },
+		"restored": { "selection": ["lake", "hill"], "visible": ["lake", "hill"] }
+	}
+}
