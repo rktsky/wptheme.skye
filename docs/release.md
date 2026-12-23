@@ -133,6 +133,8 @@ zur Abnahme:
 - [PHP-FPM und Redis](performance.md#php-fpm-und-cachevergleich) mit demselben
   Stand bei beiden Cache-Zuständen messen. Die wiederhergestellte Persistenz in
   frischen Requests nachweisen.
+- [Optionszugriffe und Datenbankabfragen](performance.md#optionszugriffe-und-datenbankabfragen)
+  bei wiederholten Options- und Anhangsaufrufen getrennt erfassen.
 - [Members und Zugriffsschutz](security.md#members-bei-neuen-und-bestehenden-websites)
   anhand vorhandener Regeln und betroffener Ausgaben prüfen.
 - [Gravity-Forms-Währung und Preise](forms-native-contracts.md#währung-und-preise)
@@ -166,6 +168,8 @@ zur Abnahme:
   vom ersten Modulabruf bis zu Tastatur, Formularanker und Serverfehlern prüfen.
 - [Vorauswahl in bedingten Feldern](forms-native-contracts.md#vorauswahl-in-bedingten-feldern)
   bei der Initialisierung, nach Feldersatz und nach manuellem Leeren prüfen.
+- [Verfügbarkeit von Anfragen](forms-native-contracts.md#verfügbarkeit-von-anfragen)
+  vom Einstiegslink bis zum Hinweis auf der Zielseite abgleichen.
 - [Formulargeometrie und verzögert geladene Bilder](performance.md#formulargeometrie-und-verzögert-geladene-bilder)
   bei Formularen prüfen, die während des Aufbaus vorübergehend zusammenfallen.
 - [Warnungen im WP-CLI-Administrationskontext](testing-setup.md#wp-cli-im-administrationskontext)

@@ -177,6 +177,21 @@ blockiere den Versand mit `abort_email`. Für den fehlgeschlagenen Versuch darf
 keine Übermittlungsbenachrichtigung entstehen.
 [Gravity Forms vor der Mailzustellung](https://docs.gravityforms.com/gform_pre_send_email/).
 
+### Verfügbarkeit von Anfragen
+
+Leite Einstiegslink und Hinweis beim Formular aus demselben öffentlichen
+Status des konkreten Datensatzes ab. Ermittle ihn auf der Zielseite erneut,
+damit auch direkt aufgerufene oder ältere Links den aktuellen Stand zeigen.
+Für fehlende, unbekannte oder nicht mehr öffentlich zugängliche Datensätze
+gilt der vorgesehene Ersatzweg. Sichtbare Bezeichnungen bleiben von der
+geprüften Datensatz-ID und dem internen Bezug der Benachrichtigung getrennt.
+
+Ändere den Status eines Testdatensatzes und prüfe Einstiegslink und
+Formularhinweis zusammen. Rufe dazu auch einen alten Link und die Zielseite
+direkt auf. Entferne statische Platzhalter, die dem aktuellen Stand
+widersprechen. Falls das Formular den Datensatz referenziert, gleiche
+Testeintrag und abgefangene Benachrichtigung mit derselben geprüften ID ab.
+
 ### Vorauswahl in bedingten Feldern
 
 Steht der Wert beim Rendern fest, nutze die dynamische Feldbefüllung von

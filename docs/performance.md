@@ -102,6 +102,10 @@ zurück. Erfasse getrennt:
 
 Halte den mobilen Lighthouse-Lauf separat fest. Die Gesamtzahl der Anfragen
 kann gleich bleiben, obwohl der Browser einzelne Bilder später lädt.
+Erfasse zum eingestellten Netzprofil auch die vom Browser gemeldete
+effektive Verbindungsklasse, sofern verfügbar. Chrome kann bei gleicher
+Bildposition unter 3G früher laden als unter 4G. Vergleiche bei unterschiedlichen
+Abrufen zuerst die tatsächliche Geometrie und die Verbindungsklasse.
 [Natives Lazy Loading für Bilder](https://web.dev/articles/browser-level-image-lazy-loading).
 
 Falls eine Platzreserve messbar hilft, begrenze sie auf den Aufbau der
@@ -173,6 +177,33 @@ gleichen Ablauf.
 Der Build darf Free-Glyphen aus der installierten Originalbibliothek anhand ausdrücklich erlaubter Schlüssel übernehmen. `Icons::render( 'solid/arrow-right' )` rendert das geprüfte Modell über eine Komponente; beliebiges SVG oder Pro-Glyphen gehören nicht zu diesem Vertrag. Unbekannte Glyphen verwenden den vollständigen Font-Awesome-Pfad. Ohne einen projektweit geprüften `skye_icon_subset_complete`-Opt-in bleibt die vollständige CSS-Ausgabe aktiv. Gespeicherte/dynamische oder fremde Iconquellen sind keine statisch bewiesene Teilmenge.
 
 Font-Preloads kommen ausschliesslich aus tatsächlich veröffentlichten konfigurierten eigenen WOFF2-Dateien. Im passenden Critical-Pfad dürfen nur exakt eigene unveränderte Hinweise einmal am Body-Anfang statt im Head erscheinen; Kollisionen und fremde Attribute bleiben nativ. Keine feste Volksgarage-Schriftliste und keine künstliche Zeitverzögerung. Bildhinweise können über `skye_preload_resources` auf den tatsächlichen gewählten Attachment-/Format-/Sizes-Vertrag abgebildet werden. Responsive Hinweise ohne redundante Fallback-Href verhindern einen doppelten Download in älteren Preload-Parsern. Es gibt keine allgemeine Hero-Heuristik, die beliebige Inhalte als geprüft erklärt.
+
+## Optionszugriffe und Datenbankabfragen
+
+Zähle `get_option()`-Aufrufe je Optionsname und ausgeführte SQL-Abfragen
+getrennt. Core kann wiederholte Optionsaufrufe aus dem nativen Cache
+bedienen. `wp_prime_option_caches()` bündelt kalte Abfragen für bekannte
+Optionen, während die anschliessenden nativen Aufrufe ihre Filter und
+Standardwerte behalten. Vergleiche den tatsächlichen PHP-Pfad mit denselben
+Verbrauchern. [WordPress-Optionscache](https://developer.wordpress.org/reference/functions/wp_prime_option_caches/) ·
+[WordPress-Abfragezähler](https://developer.wordpress.org/reference/functions/get_num_queries/).
+
+Wenn ein Projekt Optionswerte innerhalb eines Requests wiederverwendet,
+trenne die Identität von Website und Sprache von den Schlüsseln in der
+Optionsschleife. Prüfe Wiederholungen im selben Kontext und den Wechsel
+hin und zurück. Vergleiche die tatsächlichen Rückgabewerte auch für
+angemeldete Benutzer und in der Vorschau. Wenn sich der Wert dort oder bei
+einem Schreibvorgang ändern kann, muss der Aufrufer den neuen Wert erhalten.
+Skye gleicht die drei bestehenden Theme-Einstellungen mit Website und
+WordPress-Locale ab. Der allgemeine `get()`-Helper liest weiterhin über die
+native Options-API. Bei einem Sprachplugin prüft das Projekt dessen
+tatsächlichen Sprachkontext.
+
+Wenn die Route mehrere vorbereitete Anhänge rendert, nimm alle tatsächlich
+verwendeten IDs in die bestehende begrenzte Anhängeabfrage auf. Prüfe, ob
+die Abfrage Beiträge und Metadaten für die nachfolgenden nativen
+Bildaufrufe bereitstellt. Vergleiche den SQL-Unterschied separat von
+Änderungen an den Optionsaufrufen. [Metadaten-Cache in `WP_Query`](https://developer.wordpress.org/reference/classes/wp_query/#caching-parameters).
 
 ## PHP-FPM und Cachevergleich
 
