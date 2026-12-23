@@ -168,6 +168,9 @@ zur Abnahme:
   mit einem Kontrollaufruf und dem regulären Backend abgleichen.
 - [Teilbare Auswahllisten](mobile-navigation.md#teilbare-auswahllisten) über
   alle ausgegebenen Linkwege, bei Speicherfehlern und im Chrome-Verlaufscache prüfen.
+- [Navigation](mobile-navigation.md#navigation-beim-ändern-der-ansichtsbreite) und
+  [Dateiauswahl](forms-native-contracts.md#dateiauswahl-nach-einem-breitenwechsel)
+  nach dem Verkleinern und Vergrössern im selben Tab prüfen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 

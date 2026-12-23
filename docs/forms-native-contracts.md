@@ -84,6 +84,20 @@ nativen Upload-Ablauf prüfen. Kontrolliere den gespeicherten Dateiwert und
 die zugehörige Datei im gültigen Testeintrag.
 [Datei-Upload in Gravity Forms](https://docs.gravityforms.com/file-upload/).
 
+### Dateiauswahl nach einem Breitenwechsel
+
+Prüfe bei Mehrdatei-Uploads mit Plupload zuerst den direkten schmalen Einstieg.
+Verkleinere danach die fertig geladene breite Seite im selben Tab und
+vergrössere sie wieder. Vergleiche bei jeder Breite die Lage und Breite des
+tatsächlichen `input[type="file"]` mit dem sichtbaren Auswahlknopf. Das transparente
+Feld kann nach dem Breitenwechsel rechts neben dem Knopf liegen, obwohl
+beide beim direkten schmalen Einstieg richtig positioniert waren.
+
+Öffne den nativen Dateidialog per Mausklick und mit Enter vom fokussierten
+Knopf aus. Brich beide Dialoge ohne Dateiauswahl ab und prüfe den Fokus
+danach. Leite eine allfällige Positionskorrektur aus der betroffenen
+Projekteinbettung ab. [Datei-Upload in Gravity Forms](https://docs.gravityforms.com/file-upload/).
+
 ### Formulare in geschlossenen Bereichen
 
 Ein echtes `details` kann geschlossen sein, obwohl ein Element darin einen

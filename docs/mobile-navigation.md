@@ -165,6 +165,24 @@ keinen defekten JavaScriptbutton. Ein bereits ausdrücklich geöffnetes natives 
 geladenem JavaScript geöffnet. Der unverstärkte Summary- und verstärkte
 Buttonzustand teilen dieselbe kompakte Geometrie.
 
+## Navigation beim Ändern der Ansichtsbreite
+
+Wechsle im selben Tab ohne Neuladen knapp unter und über die im Projekt
+verwendete Menügrenze. Prüfe in beiden Richtungen, welche Menülinks und
+Auslöser sichtbar und per Tastatur erreichbar sind. Halte bei einer
+Viewport-Regel auch den Wert von `matchMedia` fest. Bei einer
+Containerabfrage miss die Breite des Containers, von dem die Regel
+abhängt. Ein geänderter `matchMedia`-Wert allein belegt den sichtbaren
+Menüwechsel nicht. [CSS-Grössencontainer](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/container-type).
+
+Wiederhole den Wechsel auch in WebKit mit offenem Mobilmenü auf Seiten mit
+und ohne Grössencontainer sowie mit Formularen in verschachtelten Templates.
+Kontrolliere beim Umschalten den Fokus und prüfe auf dem Rückweg erneut die
+Bedienung. Ohne JavaScript muss das vorgesehene native Menü nach dem
+Breitenwechsel weiterhin zu einem echten Untermenüziel führen. Wenn eine
+Projektregel angepasst wird, vergleiche auch die Anordnung der vorhandenen
+Inhalte, etwa Karten oder Formulare, auf beiden Seiten der Grenze.
+
 ## Teilbare Auswahllisten
 
 Wenn ein Projekt die Auswahl bei ausgefallenem Sitzungsspeicher über die
