@@ -189,6 +189,8 @@ zur Abnahme:
   mit einem Kontrollaufruf und dem regulären Backend abgleichen.
 - [Teilbare Auswahllisten](mobile-navigation.md#teilbare-auswahllisten) über
   alle ausgegebenen Linkwege, bei Speicherfehlern und im Chrome-Verlaufscache prüfen.
+  Bei [verzögerter Initialisierung](mobile-navigation.md#initialisierung-der-auswahlliste)
+  Formularposition, Tastaturzugang und Bildabrufe der leeren Ansicht prüfen.
 - [Navigation](mobile-navigation.md#navigation-beim-ändern-der-ansichtsbreite) und
   [Dateiauswahl](forms-native-contracts.md#dateiauswahl-nach-einem-breitenwechsel)
   nach dem Verkleinern und Vergrössern im selben Tab prüfen.

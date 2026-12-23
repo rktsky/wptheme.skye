@@ -211,6 +211,35 @@ Führe zusätzlich zum normalen Playwright-Lauf einen
 Prüfe in beiden Richtungen die sichtbaren Bedienelemente, Filter und die
 Auswahl gegen die wieder aufgerufene URL.
 
+### Initialisierung der Auswahlliste
+
+Halte auf der vorgesehenen Route das tatsächlich registrierte Listenskript
+kurz zurück und gib es nach dem sichtbaren ersten Seitenaufbau frei.
+Wiederhole den Ablauf mit einer leeren, einer per URL geteilten und einer
+im Browser gespeicherten Auswahl. Blockiere das Skript für einen separaten
+Fehlerlauf. Miss vor und nach der Freigabe auf schmaler und breiter Ansicht
+die Höhe der Aktionszeile und die Position des Folgeformulars. Prüfe, ob
+das Formular aus der Liste direkt per Tastatur und über seinen Anker
+erreichbar bleibt. Eine kleine Bewegung in der Aktionszeile kann mit
+einem deutlich grösseren Versatz des Folgeformulars zusammenfallen.
+
+Reserviere bei Bedarf den Platz für die tatsächliche Aktionszeile. Gleicht
+das Projekt Liste und Folgeformular beim Start ab, zeige die passende
+Anfrageaktion, sobald die Auswahl feststeht. Der vorgesehene Ersatzweg
+muss nach einer begrenzten Wartezeit auch bei einem Skriptfehler
+erreichbar sein.
+
+Bei einem Foto, das nur zur leeren Liste gehört, reserviere die Bildfläche
+über das Seitenverhältnis. Lass das native Lazy-Bild während der
+Entscheidung ausserhalb des Layouts, ohne es vorzuladen. Zeige es bei
+einer bestätigten leeren Auswahl. Miss in frischen Browserkontexten für jede unterstützte
+Engine die tatsächlichen Bildabrufe vor und nach der Klärung. Bei
+gefüllter Liste soll dieses Foto ausbleiben. Entferne danach den letzten
+Eintrag und kontrolliere, ob das Bild erscheint und der Fokus zu einer
+gültigen nächsten Aktion gelangt.
+[Seitenverhältnis](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/aspect-ratio) ·
+[Natives Lazy Loading](https://web.dev/articles/browser-level-image-lazy-loading).
+
 ## Tatsächliche Prüfung und Grenzen
 
 Für die Abnahme ohne JavaScript das native `<details>` bei schmaler Breite über
