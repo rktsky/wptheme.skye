@@ -8,7 +8,14 @@ The Skye website is a standalone project built from this starter. Its design and
 
 ## Start a project
 
-Create a standalone copy or fork for the customer theme, for example `wptheme.customer`. Update its theme identity and text domain, and record the Skye version and source commit you started from. [README.tpl.md](README.tpl.md) is a manual project-documentation template.
+Choose a [published release](https://github.com/rktsky/wptheme.skye/releases) and verify its tag against the original repository. From a full Skye checkout with the [project starter](docs/project-start.md), create a standalone theme in a new directory. Replace the example tag, path, public hostname and initial project version.
+
+```sh
+composer install --working-dir=tools/coding-standards --no-scripts --no-interaction
+php tools/start-project.php v3.5.2 "$(dirname "$PWD")/wptheme.river" river.example.test 0.1.0
+```
+
+The new project keeps the tagged history and its build sources. Review the uncommitted changes and add `docs/project.md` to the first project commit. The starter leaves the new repository without a push remote. Run the build in the project directory. For an existing site, [review upstream changes](docs/project-start.md#skye-später-aktualisieren) in its own fork.
 
 ### Requirements
 

@@ -56,6 +56,7 @@ mkdir( $root . '/components' );
 mkdir( $root . '/lib' );
 $checks = 0;
 try {
+	file_put_contents( $root . '/style.css', "/*\nText Domain: wptheme-test\n*/\n" );
 	$good = <<<'PHP'
 <?php
 /** Prepare a scalar fixture without adding business logic to a template. */
@@ -69,6 +70,10 @@ try {
 function example( $value ) {
 	return $value;
 }
+load_theme_textdomain( 'wptheme-test', get_template_directory() . '/lang' );
+do_action( 'skye', __( 'skye', 'wptheme-test' ) );
+_n( 'item', 'items', 2, 'wptheme-test' );
+esc_attr_x( domain: 'wptheme-test', text: 'Example', context: 'button' );
 PHP;
 	file_put_contents( $root . '/lib/model.php', $good );
 	file_put_contents( $root . '/components/valid.php', '<?php /** Render a named presentation context with a nested name. */ get_component( "card", args: array( "link" => array( "name" => "Visible name" ) ) );' );
@@ -79,6 +84,11 @@ PHP;
 	$checks++;
 	$cases = array(
 		array( $good, 'declarations belong in lib/' ),
+		array( '<?php /** Merged template. */ esc_html_e( "Title", "skye" );', 'stale Skye text domain' ),
+		array( '<?php /** Merged template. */ \_nx( "one", "many", 2, "context", "skye" );', 'stale Skye text domain' ),
+		array( '<?php /** Merged template. */ _x( text: "Title", domain: "skye", context: "page" );', 'stale Skye text domain' ),
+		array( '<?php /** Merged script. */ wp_set_script_translations( "project", "skye" );', 'stale Skye text domain' ),
+		array( '<?php /** Merged setup. */ load_theme_textdomain( "another-project" );', 'must match Text Domain' ),
 		array( '<?php /** Display fixture. */ update_post_meta( 1, "field", "value" );', 'update_post_meta belongs in lib/' ),
 		array( '<?php /** Display fixture. */ get_component( "card", false, array( "template" => "foreign" ) );', 'reserved component context key template' ),
 		array( '<?php /** Display fixture. */ \get_component( "card", args: [ "name" => "Link label" ] );', 'reserved component context key name' ),
@@ -99,6 +109,19 @@ PHP;
 	$result = architecture_run( $root );
 	if ( 1 !== $result['status'] || ! str_contains( $result['output'], 'typed @param $value is required' ) ) {
 		throw new RuntimeException( 'Missing parameter documentation was not detected.' );
+	}
+	$checks++;
+	file_put_contents( $root . '/lib/model.php', '<?php /** Missing theme registration. */' );
+	$result = architecture_run( $root );
+	if ( 1 !== $result['status'] || ! str_contains( $result['output'], 'missing load_theme_textdomain' ) ) {
+		throw new RuntimeException( 'Missing registration was not detected.' );
+	}
+	$checks++;
+	file_put_contents( $root . '/lib/model.php', $good );
+	file_put_contents( $root . '/style.css', "/*\n * Text Domain: bad value\nText Domain: wptheme-test\n*/\n" );
+	$result = architecture_run( $root );
+	if ( 1 !== $result['status'] || ! str_contains( $result['output'], 'one explicit Text Domain' ) ) {
+		throw new RuntimeException( 'Ambiguous theme domain was not detected.' );
 	}
 	$checks++;
 } finally {

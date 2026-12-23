@@ -44,6 +44,17 @@ Optionale Werte mit ausdrücklichen Defaults behandeln; ein vorausgesetzter
 Schlüssel darf beim Filtern nicht wegen null verschwinden. Gemeinsame
 Ergebnisse vor dem Rendering berechnen, nicht durch Scope-Rückschreiben.
 
+## Übersetzungen im Projekt
+
+Halte die Textdomain in `style.css` und `load_theme_textdomain()` identisch.
+Verwende in eigenen Übersetzungsaufrufen die wörtliche Domain des Themes.
+Prüfe nach einer [Übernahme](project-start.md#skye-später-aktualisieren)
+auch neue Zeichenketten. Der Architekturprüfer erkennt die direkten Aufrufe
+aus `tools/coding-standards/theme-domain.php`. Er meldet fehlende oder
+dynamische Domainargumente und in einem Fork zurückgebliebene Skye-Domains.
+Fremde Übersetzungskataloge behalten ihre eigene Domain. Prüfe Aliase,
+indirekte Aufrufe und die tatsächliche Übersetzung in WordPress separat.
+
 ## Schreibweise und Dokumentation
 Technische Dokumentation beschreibt Verhalten, Voraussetzungen und Ergebnisse
 direkt. Freigaben stehen im Freigabedokument; wiederholte Hinweise darauf, wer

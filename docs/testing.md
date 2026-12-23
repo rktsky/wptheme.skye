@@ -1,5 +1,44 @@
 # Tatsächlicher Prüfnachweis
 
+## Projektstart und Wechsel der Website · 23.12.2026
+
+Der [Projektstarter](project-start.md) erzeugte aus dem annotierten Tag
+`v3.5.2` (Commit `bf6e0683a3eccdfaa7e5c7ba7befc115f67bd34d`) das lokale
+Testprojekt `wptheme.river` in Version `0.1.0`. Der Fork hatte kein Remote.
+Im Lockfile änderten sich nur Name und Version. Der Build erstellte 31 Assets.
+Das installierbare Paket aus dem Testcommit enthielt 122 inventarisierte
+Dateien. Die Projektabnahme unter `docs/` blieb im Quellrepository.
+
+Auf WordPress 6.8.12 und 7.1.4 wurde dieser Export unter seinem eigenen
+Verzeichnisnamen aktiviert. In einem neuen Request kam das Stylesheet aus
+`wptheme.river/dist/`. Für die Sprachprüfung erhielt die isolierte Installation
+zusätzlich einen eigens erzeugten Katalog `lang/de_CH.mo`. Der Titel der
+404-Seite lautete über die Domain `wptheme-river` «Seite nicht gefunden».
+Anschliessend war wieder das ursprüngliche Testtheme aktiv.
+
+Die [Regression zum Projektstart](../tests/project-start.php) verwendet ein
+temporäres Git-Repository. Sie prüft unter anderem den Unterschied zwischen
+Tag und neuerem Branch mit gleicher Version, unveränderte Hook-Namen,
+vorhandene Ziele, flache Klone und einen fehlenden oder aufgehobenen
+Exportausschluss. Die [Architekturtests](../tests/architecture.php) prüfen
+in 16 Fällen unter anderem falsche und fehlende Registrierungen,
+mehrdeutige Header und übrig gebliebene Skye-Domains nach einer Übernahme.
+
+Beide Core-Versionen bestanden mit PHP 8.3.37 je 22 isolierte PHP-Prozesse.
+Davon entfielen 40 Einzelprüfungen auf Assets, 279 auf die statische
+Auslieferung und 606 auf die Medienpipeline. Die Tests zum
+[Kontextwechsel](website-delivery.md) enthalten den Wechsel der Website und
+die Rückkehr mittels Core-API sowie gefilterte URLs. Die SQLite-Websites
+bestanden zusätzlich je sechs Sidebar- und 44 Integrationsprüfungen ohne
+separates Classic-Editor-Plugin.
+
+Build und Watch liefen lokal mit Node 14.21.3 und npm 6.14.18. Die
+Testlaufzeit Node 24.24.0 meldete 56 bestandene Tests, davon neun zum
+Export. Die 37 Offline-Tests des Crawler-Prüfers bestanden. Die lokalen
+Nachweise umfassen keine GitHub-Actions-Matrix, kein CentOS-7-System,
+kein eingerichtetes Multisite-Netzwerk, kein externes CDN und keine
+Kundeninstallation.
+
 ## Komponentenkontext und Skript-Reihenfolge · 23.12.2026
 
 Der bisherige Loader scheitert am neuen Linktest. Der Aufruf mit `name`

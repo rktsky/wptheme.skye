@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Der Projektstarter `tools/start-project.php` erstellt ein eigenständiges Theme aus einem geprüften lokalen Release-Tag. Die Architekturprüfung erkennt nach einem Merge verbliebene Skye-Textdomains und eine fehlende oder abweichende Registrierung.
 - Der Release-Export weist widersprüchliche Theme- und Paketversionen, unvollständige Header und eine unbeabsichtigte Parent-Abhängigkeit vor dem Build zurück.
 - Nach einem Website- oder Sprachwechsel im selben Request verwendet Skye die aktuellen Theme-URLs, CDN-Pfade und WebP-Quellen.
 - Der Komponentenlader lehnt reservierte Schlüssel im übergebenen Kontext ab. Bestehende Aufrufe mit `name`, `second`, `args` oder `template` auf der obersten Kontextebene müssen auf ein eindeutiges Feld wie `label` oder auf ein verschachteltes Modell wechseln.

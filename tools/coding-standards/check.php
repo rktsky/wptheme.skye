@@ -7,6 +7,7 @@ if ( 'cli' !== PHP_SAPI ) {
 }
 
 require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/theme-domain.php';
 $root = realpath( $argv[1] ?? dirname( __DIR__, 2 ) );
 if ( ! $root || ! is_dir( $root ) ) {
 	fwrite( STDERR, "Expected an existing project root.\n" );
@@ -16,6 +17,15 @@ $parser = ( new PhpParser\ParserFactory() )->createForHostVersion();
 $finder = new PhpParser\NodeFinder();
 $errors = array();
 $count = 0;
+$style = is_file( $root . '/style.css' ) ? file_get_contents( $root . '/style.css', false, null, 0, 8192 ) : '';
+$domain = '';
+$registered = false;
+if ( 1 === preg_match_all( '~^(?:[ \t]*<\?(?:php)?)?[ \t/*#@]*Text Domain:(.*)$~mi', str_replace( "\r", "\n", $style ), $headers ) &&
+	preg_match( '~^[ \t]*([a-z0-9.-]+)[ \t]*(?:\*/)?[ \t]*$~D', $headers[1][0], $value ) ) {
+	$domain = $value[1];
+} else {
+	$errors[] = 'style.css: declare one explicit Text Domain';
+}
 
 /**
  * Recover explicit outer context keys without mistaking nested data for inputs.
@@ -134,6 +144,22 @@ foreach ( $paths as $relative => $path ) {
 		if ( $template && preg_match( '/^(?:get_posts|get_terms|get_users|update_field|update_option|update_post_meta|delete_post_meta|delete_transient|set_transient|wp_insert_post|wp_delete_post|wp_update_post|wp_send_json|wp_safe_redirect|setcookie|get_defined_vars)$/', $name ) ) {
 			$errors[] = $relative . ':' . $call->getStartLine() . ': ' . $name . ' belongs in lib/';
 		}
+		if ( $production && $domain !== '' ) {
+			try {
+				$literal = skye_translation_domain( $call );
+			} catch ( RuntimeException $error ) {
+				$errors[] = $relative . ':' . $call->getStartLine() . ': ' . $error->getMessage();
+				continue;
+			}
+			if ( 'load_theme_textdomain' === $name && $literal ) {
+				$registered = true;
+				if ( $literal->value !== $domain ) {
+					$errors[] = $relative . ':' . $call->getStartLine() . ': load_theme_textdomain must match Text Domain';
+				}
+			} elseif ( 'skye' !== $domain && 'skye' === $literal?->value ) {
+				$errors[] = $relative . ':' . $call->getStartLine() . ': stale Skye text domain, expected ' . $domain;
+			}
+		}
 		if ( $production && 'get_defined_vars' === $name ) {
 			$errors[] = $relative . ':' . $call->getStartLine() . ': pass explicit context instead of caller scope';
 		}
@@ -173,6 +199,9 @@ foreach ( $paths as $relative => $path ) {
 			}
 		}
 	}
+}
+if ( ! $registered ) {
+	$errors[] = 'Theme: missing load_theme_textdomain registration';
 }
 foreach ( array_unique( $errors ) as $error ) {
 	fwrite( STDERR, $error . "\n" );

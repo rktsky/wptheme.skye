@@ -221,10 +221,13 @@ zur Abnahme:
 
 ```sh
 SKYE_BUILD_NODE=/absoluter/pfad/node14 /absoluter/pfad/node24 --test tests/release.test.mjs
-SKYE_WORDPRESS_CORE=/absoluter/pfad/wordpress php tools/testing/run.php
+export SKYE_SITE_ROOT="$PWD/.git/runtime/site/wordpress"
+SKYE_WORDPRESS_CORE="$SKYE_SITE_ROOT" php tools/testing/run.php
 ```
 
 Der Node-24-Testprozess startet den tatsächlichen Node-14-Compiler über `SKYE_BUILD_NODE`; diese Trennung gilt auch für `tests/build.test.mjs`. Der einfache Loaderlauf `npm run test:performance` funktioniert direkt mit Node 14. Die Release-Regression arbeitet mit einem Wegwerf-Gitrepository und dem tatsächlichen Build-/Exportcode. Sie prüft aktuelle Lizenzdateien und unveränderte Manifestbytes, den Ausschluss alter Ausgaben und Entwicklungsdateien, Dirty-/Ignored-Quellen, lokale Exportüberschreibungen, vorhandene beziehungsweise unsichere Ziele, beschädigte Dateien, Symlinks und fehlende oder ungültige Manifestdaten.
+
+Richte zuerst die [isolierte WordPress-Installation](testing-setup.md) ein. Für den [Projektstarter](project-start.md) verwendet der PHP-Test Git und den vorhandenen Composer-Parser. Er erzeugt einen lokalen annotierten Tag und prüft das neue Projekt sowie abgewiesene Quellen in einem temporären Verzeichnis.
 
 Der PHP-Runner führt jeden ausdrücklich klassifizierten Regressionseinstieg in einem frischen PHP-Prozess aus. ACF-Anwesenheit und -Abwesenheit sind eigene Core-Testfälle. Neue unklassifizierte PHP-Dateien unter `tests/` führen zum Fehler, statt stillschweigend nicht ausgeführt zu werden. Fixtures, der lokale Serverrouter und Programme für die echte Wegwerf-Site sind ausdrücklich aus diesem Standalone-Runner ausgeschlossen; die CI führt die Siteprüfungen separat aus. Ein fehlgeschlagener Prozess ergibt einen fehlgeschlagenen Gesamtlauf. Einzelprotokolle liegen unter `.git/runtime/php-tests/`; `SKYE_TEST_LOG_DIR` kann einen anderen lokalen Protokoll-Elternordner vorgeben.
 

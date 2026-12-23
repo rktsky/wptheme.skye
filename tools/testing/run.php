@@ -35,6 +35,7 @@ function skye_test_failure_annotation( $name, $diagnostics, $code ) {
 $root = dirname( __DIR__, 2 );
 $cases = array(
 	array( 'architecture.php' ),
+	array( 'project-start.php' ),
 	array( 'security.php' ),
 	array( 'core-test.php' ),
 	array( 'core-test.php', '--without-acf' ),
