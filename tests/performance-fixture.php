@@ -58,17 +58,17 @@ namespace Rocketsky\Skye\Assets {
 	function get_template_directory() {
 		return $GLOBALS['perf_parent'];
 	}
-	/** Return the controlled parent URL without network access. @since 3.0.0 @return string Fixture parent URI. */
+	/** Vary the parent URL independently of its deployment path. @since 3.0.0 @return string Fixture parent URI. */
 	function get_template_directory_uri() {
-		return 'https://example.test/theme';
+		return $GLOBALS['perf_parent_uri'] ?? 'https://example.test/theme';
 	}
 	/** Return a selected child boundary for the actual root resolver. @since 3.0.0 @return string Fixture child directory. */
 	function get_stylesheet_directory() {
 		return $GLOBALS['perf_child'] ?? $GLOBALS['perf_parent'];
 	}
-	/** Return a controlled child URI without a WordPress installation. @since 3.0.0 @return string Fixture child URI. */
+	/** Vary the child URL independently of its deployment path. @since 3.0.0 @return string Fixture child URI. */
 	function get_stylesheet_directory_uri() {
-		return 'https://example.test/child';
+		return $GLOBALS['perf_child_uri'] ?? 'https://example.test/child';
 	}
 }
 

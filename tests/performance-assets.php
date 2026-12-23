@@ -32,6 +32,12 @@ try {
 	file_put_contents( $GLOBALS['perf_child'] . '/dist/assets.json', '{"main.css":"styles/child-hash.css"}' );
 	perf_check( Assets\asset_uri( 'styles/main.css' ) === 'https://example.test/child/dist/styles/child-hash.css', 'A complete child manifest owns both URI and path.' );
 	perf_check( Assets\dist_path( 'styles/main.css' ) === $GLOBALS['perf_child'] . '/dist/styles/child-hash.css', 'Child physical output follows the same manifest.' );
+	$child_root = Assets\build_root();
+	$GLOBALS['perf_child_uri'] = 'https://second.test/themes/child';
+	perf_check( Assets\asset_uri( 'styles/main.css' ) === 'https://second.test/themes/child/dist/styles/child-hash.css', 'The same child deployment follows a changed public URI.' );
+	perf_check( Assets\build_root()['manifest'] === $child_root['manifest'], 'A different public URI does not require another manifest read.' );
+	unset( $GLOBALS['perf_child_uri'] );
+	perf_check( Assets\build_root() === $child_root, 'Restoring the child URI preserves the original build.' );
 	$GLOBALS['perf_child'] = $fixture . '/glyphs';
 	mkdir( $GLOBALS['perf_child'] . '/dist', 0700, true );
 	file_put_contents( $GLOBALS['perf_child'] . '/dist/assets.json', json_encode( array( '_performance' => array( 'version' => 1, 'icons' => array( 'solid/safe' => array( 'view_box' => '0 0 16 16', 'paths' => array( array( 'd' => 'M0 0h16v16H0z' ) ) ) ) ) ) ) );
@@ -45,6 +51,10 @@ try {
 	perf_check( Assets\font_preloads() === array(), 'Malformed font inventory fails closed without a PHP warning.' );
 	$GLOBALS['perf_child'] = $GLOBALS['perf_parent'];
 	$canonical = Assets\build_root()['uri'] . 'styles/example.css';
+	$GLOBALS['perf_parent_uri'] = 'https://second.test/themes/parent';
+	perf_check( Assets\asset_uri( 'styles/example.css' ) === 'https://second.test/themes/parent/dist/styles/example.css', 'A shared parent path does not pin the first public URI.' );
+	unset( $GLOBALS['perf_parent_uri'] );
+	perf_check( Assets\asset_uri( 'styles/example.css' ) === $canonical, 'Parent delivery follows the restored URI.' );
 	add_filter( 'skye_public_asset_url', '__return_false' );
 	perf_check( Assets\public_url( $canonical ) === $canonical, 'Invalid delivery output preserves canonical URL.' );
 	remove_filter( 'skye_public_asset_url', '__return_false' );

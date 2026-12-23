@@ -3248,6 +3248,20 @@ namespace {
 	}
 
 	/**
+	 * Vary the upload URL without changing the registered attachment or its files.
+	 *
+	 * @since 2026-12-23
+	 * @param array $uploads Native upload paths.
+	 * @return array Paths with a locale-specific public URL.
+	 */
+	function skye_media_test_localized_uploads( $uploads ) {
+		if ( get_locale() === 'de_CH' ) {
+			$uploads['baseurl'] = 'https://example.test/medien';
+		}
+		return $uploads;
+	}
+
+	/**
 	 * Verify explicit responsive preloads against actual native image and hint HTML.
 	 *
 	 * No server, real attachment, image guessing or new codec policy is involved.
@@ -3272,6 +3286,29 @@ namespace {
 		$hint = Images::webp_preload( 906, 'full', $attributes );
 		skye_media_check( is_array( $hint ) && $hint['imagesrcset'] === $source['srcset'] && $hint['imagesizes'] === $attributes['sizes'] && $hint['type'] === 'image/webp', 'The descriptor uses the same verified WebP candidates and explicit layout slot.' );
 		skye_media_check( ! isset( $hint['href'] ) && ! array_key_exists( 'crossorigin', $hint ) && $hint['fetchpriority'] === 'high', 'The descriptor invents neither a JPEG href nor anonymous CORS.' );
+		// Use Core's site stack with a missing attachment in the switched fixture.
+		require_once ABSPATH . WPINC . '/ms-blogs.php';
+		switch_to_blog( 2 );
+		add_filter( 'wp_get_attachment_metadata', '__return_false' );
+		try {
+			skye_media_check( Images::webp_source( 906 ) === false, 'A site with no matching attachment cannot reuse a warm source from the original site.' );
+		} finally {
+			remove_filter( 'wp_get_attachment_metadata', '__return_false' );
+			restore_current_blog();
+		}
+		skye_media_check( get_current_blog_id() === 1 && Images::webp_preload( 906, 'full', $attributes ) === $hint, 'A negative result on another site does not hide the original preload.' );
+		$original_locale = get_locale();
+		add_filter( 'upload_dir', 'skye_media_test_localized_uploads' );
+		try {
+			$GLOBALS['locale'] = 'de_CH';
+			$localized = Images::webp_preload( 906, 'full', $attributes );
+			$expected = str_replace( '/uploads/', '/medien/', $hint['imagesrcset'] );
+			skye_media_check( $expected !== $hint['imagesrcset'] && $localized['imagesrcset'] === $expected, 'All responsive candidates follow the current language within the same site.' );
+		} finally {
+			$GLOBALS['locale'] = $original_locale;
+			remove_filter( 'upload_dir', 'skye_media_test_localized_uploads' );
+		}
+		skye_media_check( Images::webp_preload( 906, 'full', $attributes ) === $hint, 'Restoring the language restores the original responsive candidates.' );
 		add_filter( 'pre_wp_get_loading_optimization_attributes', 'skye_media_test_loading' );
 		$image = wp_get_attachment_image( 906, 'full', false, $attributes );
 		remove_filter( 'pre_wp_get_loading_optimization_attributes', 'skye_media_test_loading' );

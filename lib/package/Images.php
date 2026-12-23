@@ -225,8 +225,9 @@ class Images {
 	 * Return a verified WebP source for image markup and optional hero preloads.
 	 *
 	 * Native WordPress size and srcset APIs retain crop selection and responsive
-	 * behavior. Request-local caching avoids repeated metadata preparation, and
-	 * unsupported or rewritten source URLs retain their native fallback.
+	 * behavior. Attachment IDs belong to one site and a language filter can
+	 * change upload URLs. Cache both verified and missing results in that context.
+	 * Unsupported or rewritten source URLs retain their native fallback.
 	 *
 	 * @param int $attachment_id Native attachment identifier.
 	 * @param string|int[] $size Registered size name or requested width and height.
@@ -240,7 +241,7 @@ class Images {
 			return false;
 		}
 		$attachment_id = (int) $attachment_id;
-		$key = $attachment_id . ':' . serialize( $size );
+		$key = serialize( array( get_current_blog_id(), get_locale(), $attachment_id, $size ) );
 		if ( array_key_exists( $key, self::$webp_cache ) ) {
 			return self::$webp_cache[$key];
 		}

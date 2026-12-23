@@ -102,9 +102,18 @@ namespace Rocketsky\Skye\Packages\Assets {
 	}
 }
 namespace Rocketsky\Skye\Packages {
-	/** Share the controlled upload boundary with delivery settings. @since 3.1.0 @param mixed $time Unused native argument. @param bool $create Unused native argument. @return array Owned fixture paths. */
+	/**
+	 * Expose a distinct uploads URL for the selected site and language.
+	 *
+	 * @since 3.1.0
+	 * @param mixed $time Native date argument.
+	 * @param bool $create Native directory creation flag.
+	 * @return array Owned fixture paths with a context-specific public root.
+	 */
 	function wp_upload_dir( $time = null, $create = true ) {
-		return Assets\wp_upload_dir( $time, $create );
+		$uploads = Assets\wp_upload_dir( $time, $create );
+		$uploads['baseurl'] = 'https://example.test/media/' . get_current_blog_id() . '/' . get_locale();
+		return $uploads;
 	}
 	/** Isolate only the settings read; the real settings sanitizer and mapper remain under test. @since 3.1.0 @param string $name Native option name. @param mixed $default Native default. @return mixed Fixture option or default. */
 	function get_option( $name, $default = false ) {
@@ -117,6 +126,9 @@ namespace {
 		exit;
 	}
 	require __DIR__ . '/performance-fixture.php';
+	require_once ABSPATH . WPINC . '/l10n.php';
+	$GLOBALS['blog_id'] = 1;
+	$GLOBALS['locale'] = 'en_US';
 	/** Supply a public fixture URL instead of loading blog records. @since 3.1.0 @param string $path Native URL suffix. @return string Fixture origin URL. */
 	function home_url( $path = '' ) {
 		return 'https://example.test' . $path;
@@ -398,6 +410,21 @@ namespace {
 			perf_check( $settings->map( $bad ) === $bad, 'Foreign, executable, traversal, administrator and signed URLs stay native.' );
 		}
 		perf_check( $settings->map( $url . '?ver=1' ) === $mapped . '?ver=1', 'Native version query remains supported.' );
+		$original_settings = $GLOBALS['delivery_options'];
+		$GLOBALS['delivery_options']['prefixes'] = array( '/media/1/en_US/', '/media/2/en_US/', '/media/2/de_CH/' );
+		$previous = '/media/2/de_CH/';
+		foreach ( array( array( 1, 'en_US' ), array( 2, 'en_US' ), array( 2, 'de_CH' ), array( 2, 'en_US' ), array( 1, 'en_US' ) ) as $context ) {
+			list( $GLOBALS['blog_id'], $GLOBALS['locale'] ) = $context;
+			$prefix = '/media/' . $context[0] . '/' . $context[1] . '/';
+			$origin_image = 'https://example.test' . $prefix . 'photo.webp';
+			$cdn_image = 'https://cdn.example.net/assets' . $prefix . 'photo.webp';
+			perf_check( $settings->map( $origin_image ) === $cdn_image && $settings->canonical( $cdn_image ) === $origin_image, 'Only the current uploads root maps in both directions for ' . $prefix );
+			$stale = 'https://example.test' . $previous . 'photo.webp';
+			$stale_cdn = 'https://cdn.example.net/assets' . $previous . 'photo.webp';
+			perf_check( $settings->map( $stale ) === $stale && $settings->canonical( $stale_cdn ) === $stale_cdn, 'A previous upload root is no longer eligible in ' . $prefix );
+			$previous = $prefix;
+		}
+		$GLOBALS['delivery_options'] = $original_settings;
 		foreach ( array( 'http://cdn.example.net', 'https://user:pass@cdn.example.net', 'https://127.0.0.1', 'https://cdn.example.net/?x=1', 'https://cdn.example.net/../bad' ) as $bad ) {
 			$clean = DeliverySettings::sanitize( array( 'cdn_enabled' => true, 'cdn_url' => $bad ) );
 			perf_check( ! $clean['cdn_enabled'] && $clean['cdn_url'] === '', 'Invalid delivery settings disable mapping without any network request.' );

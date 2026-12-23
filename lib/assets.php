@@ -84,24 +84,26 @@ function relative_path( $filename ) {
 /**
  * Select a child build only when its own manifest exists; otherwise use the parent.
  *
- * Child theme overrides remain a complete deployment boundary rather than mixing
- * one child's manifest with another theme's files.
+ * The manifest belongs to the physical deployment. WordPress may return a
+ * different public URI for that same deployment after a site or language switch.
  *
  * @since 3.0.0
  * @return array{path:string,uri:string,manifest:JsonManifest} Request-local build root.
  */
 function build_root() {
-	static $roots = array();
+	static $manifests = array();
 	$path = get_template_directory();
-	$uri = get_template_directory_uri();
-	if ( get_stylesheet_directory() !== $path && is_file( get_stylesheet_directory() . '/dist/assets.json' ) ) {
-		$path = get_stylesheet_directory();
+	$stylesheet = get_stylesheet_directory();
+	if ( $stylesheet !== $path && is_file( $stylesheet . '/dist/assets.json' ) ) {
+		$path = $stylesheet;
 		$uri = get_stylesheet_directory_uri();
+	} else {
+		$uri = get_template_directory_uri();
 	}
-	if ( ! isset( $roots[$path] ) ) {
-		$roots[$path] = array( 'path' => $path . '/dist/', 'uri' => $uri . '/dist/', 'manifest' => new JsonManifest( $path . '/dist/assets.json' ) );
+	if ( ! isset( $manifests[$path] ) ) {
+		$manifests[$path] = new JsonManifest( $path . '/dist/assets.json' );
 	}
-	return $roots[$path];
+	return array( 'path' => $path . '/dist/', 'uri' => $uri . '/dist/', 'manifest' => $manifests[$path] );
 }
 
 /**
@@ -118,7 +120,8 @@ function resolved_path( $filename ) {
 	if ( $filename === '' ) {
 		return '';
 	}
-	$entry = build_root()['manifest']->getPath( $filename, build_root()['manifest']->getPath( basename( $filename ), $filename ) );
+	$manifest = build_root()['manifest'];
+	$entry = $manifest->getPath( $filename, $manifest->getPath( basename( $filename ), $filename ) );
 	if ( ! is_string( $entry ) || relative_path( $entry ) === '' ) {
 		return $filename;
 	}

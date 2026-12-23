@@ -137,6 +137,26 @@ HTTP-Aufrufe werden nicht verändert. Keine globale HTML-Ersetzung läuft.
 `skye_canonical_asset_url` reversiert nur die genau konfigurierte eigene
 Abbildung für die lokale statische Dateiauflösung.
 
+## Website und Sprache im selben Request wechseln
+
+Mehrere Websites können sich dieselben Dateien teilen. Skye liest das Manifest
+pro Verzeichnis einmal und übernimmt bei jedem Aufruf die aktuelle
+[Theme-URL](https://developer.wordpress.org/reference/functions/get_template_directory_uri/)
+oder die [URL des Kindthemes](https://developer.wordpress.org/reference/functions/get_stylesheet_directory_uri/).
+Die erlaubten CDN-Pfade richten sich nach dem aktuellen
+[Upload-Verzeichnis](https://developer.wordpress.org/reference/functions/wp_upload_dir/).
+Beim Wechsel der [Website](https://developer.wordpress.org/reference/functions/get_current_blog_id/)
+oder der [Sprache](https://developer.wordpress.org/reference/functions/get_locale/)
+ermittelt Skye die Pfade neu. WebP-Quellen und fehlende Varianten werden je
+Website, Sprache, Anhang und Bildgrösse nur im laufenden Request gespeichert.
+
+Prüfe bei einer Übernahme auch den Rückweg nach
+[`switch_to_blog()`](https://developer.wordpress.org/reference/functions/switch_to_blog/)
+mit [`restore_current_blog()`](https://developer.wordpress.org/reference/functions/restore_current_blog/).
+Verwende auf beiden Websites dieselbe Anhang-ID. Vergleiche Bild und Preload,
+auch wenn der Anhang auf der zweiten Website fehlt. Bei eigenen Sprachfiltern
+mit unverändertem WordPress-Locale muss das Projekt die Zuordnung separat prüfen.
+
 ## Neue gebündelte Themes bei Core-Updates verhindern
 
 Vor dem Laden von WordPress gehört folgende native Setupkonstante in

@@ -28,20 +28,26 @@ final class DeliverySettings {
 	}
 
 	/**
-	 * Derive allowed static roots from this installation instead of hardcoding wp-content.
+	 * Reuse the native static roots only within the current site and locale.
+	 *
+	 * An upload directory outside wp-content may belong to a different site
+	 * or change with a localized upload URL filter.
 	 *
 	 * @since 3.1.0
 	 * @return array<string> Native public content/upload/includes path prefixes.
 	 */
 	public static function prefixes() {
 		static $prefixes;
-		if ( isset( $prefixes ) ) {
+		static $loaded_context;
+		$context = array( get_current_blog_id(), get_locale() );
+		if ( $loaded_context === $context ) {
 			return $prefixes;
 		}
 		$content = untrailingslashit( wp_parse_url( content_url(), PHP_URL_PATH ) ?: '/wp-content' );
 		$includes = untrailingslashit( wp_parse_url( includes_url(), PHP_URL_PATH ) ?: '/wp-includes' );
 		$uploads = wp_upload_dir( null, false );
 		$upload_path = wp_parse_url( $uploads['baseurl'] ?? '', PHP_URL_PATH );
+		$loaded_context = $context;
 		return $prefixes = array_values( array_unique( array_filter( array(
 			$content . '/themes/', $content . '/plugins/', $content . '/uploads/',
 			$includes . '/js/', $includes . '/css/', is_string( $upload_path ) ? trailingslashit( $upload_path ) : '',
