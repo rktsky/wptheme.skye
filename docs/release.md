@@ -166,6 +166,8 @@ zur Abnahme:
   bei Formularen prüfen, die während des Aufbaus vorübergehend zusammenfallen.
 - [Warnungen im WP-CLI-Administrationskontext](testing-setup.md#wp-cli-im-administrationskontext)
   mit einem Kontrollaufruf und dem regulären Backend abgleichen.
+- [Teilbare Auswahllisten](mobile-navigation.md#teilbare-auswahllisten) über
+  alle ausgegebenen Linkwege, bei Speicherfehlern und im Chrome-Verlaufscache prüfen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 

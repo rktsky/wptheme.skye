@@ -167,6 +167,23 @@ SKYE_TEST_ORIGIN=http://127.0.0.1:8973 SKYE_BROWSER=chromium /absoluter/pfad/nod
 
 Nicht eingecheckte lokale Rohprotokolle und Fixture-Daten liegen unter `.git/runtime/`: `php-tests/<lauf>/`, `browser-<engine>/result.json` samt Screenshots, `browser-critical-<engine>/result.json` und Setup-/Auditprotokolle. Sie enthalten lokale Installationspfade und gehören nicht ins öffentliche Theme. Die JSON-Ergebnisse nennen die tatsächlich verwendete Core-/PHP-/Browserversion; die Assertionzahl ist keine Prozentangabe zur Codeabdeckung. Der [Releaseexport](release.md) erfasst den sauberen Commit, Inventar und Nutzdatei-Digests in `release.json`; ein Export ist keine bereits erfolgte Veröffentlichung.
 
+### Chrome-Verlaufscache prüfen
+
+Playwright 1.64.1 startet Chromium standardmässig mit
+`--disable-back-forward-cache`. Verwende für den Zusatzlauf Google Chrome
+mit aktivem Verlaufscache. Falls Playwright Chrome startet, nimm das
+Deaktivierungsargument für diesen Lauf mit
+`ignoreDefaultArgs: ['--disable-back-forward-cache']` aus dem Startprofil.
+[Chromium-Startargumente in Playwright 1.64.1](https://github.com/microsoft/playwright/blob/v1.64.1/packages/playwright-core/src/server/chromium/chromiumSwitches.ts#L496).
+
+Erfasse `pageshow` und `load` in beiden Dokumenten ab ihrem ersten Aufruf.
+Navigiere im selben Tab zu einer weiteren Seite und kehre mit
+`history.back()` und `history.forward()` in beide Dokumente zurück. Prüfe
+jeweils `pageshow.persisted === true` und die wieder sichtbaren
+Bedienelemente. Bei einer Wiederherstellung feuert `load` kein zweites Mal.
+Eine Traversierung mit `persisted === false` zählt als neuer Seitenaufruf.
+[Verlaufscache und Seitenereignisse](https://web.dev/articles/bfcache).
+
 ## Backend-Branding und Quellenhärtung 3.4.0
 
 Der veröffentlichte Lauf [`42063507261`](https://github.com/rktsky/wptheme.skye/actions/runs/42063507261) für Sourcecommit `ee0d9310a06a6fea2d15894b0f3ea25544a10be1` hat alle neun Jobs erfolgreich abgeschlossen: Asset-/Releaseexport, direktes Node-14-Build/Watch im CentOS-7-Userland, vier unterstützte PHP-/WordPress-Paare sowie Chromium, Firefox und WebKit. Das ist ein tatsächlicher Hosted-Lauf; die folgenden lokalen Nachweise haben ihren eigenen Umfang.

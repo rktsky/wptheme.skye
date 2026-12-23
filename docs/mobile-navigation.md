@@ -165,6 +165,34 @@ keinen defekten JavaScriptbutton. Ein bereits ausdrücklich geöffnetes natives 
 geladenem JavaScript geöffnet. Der unverstärkte Summary- und verstärkte
 Buttonzustand teilen dieselbe kompakte Geometrie.
 
+## Teilbare Auswahllisten
+
+Wenn ein Projekt die Auswahl bei ausgefallenem Sitzungsspeicher über die
+URL weitergibt, prüfe alle tatsächlich ausgegebenen Links zur Liste. Dazu
+gehören das Desktop- und Mobilmenü, der native Menüpfad ohne JavaScript
+und Links oder Buttons im Inhalt, soweit sie dieselbe Liste öffnen.
+Prüfe jeweils das tatsächliche Ziel und die dort sichtbare Auswahl.
+Öffne eine geteilte Adresse auch direkt in einem frischen Kontext.
+Explizit geteilte Listen behalten ihre Auswahl. Links zu fremden Zielen
+behalten ihre Adresse. Ein übermitteltes Formular verwendet weiterhin
+seine kanonischen Feldwerte.
+
+Prüfe in frischen Browserkontexten zwei Fehlerfälle getrennt. Sperre im
+ersten den Zugriff auf `sessionStorage`. Hinterlege im zweiten zuerst eine
+alte Auswahl und lass beim nächsten Speichern nur `setItem()` mit
+`QuotaExceededError` scheitern. Vergewissere Dich, dass der alte Wert
+weiterhin lesbar ist. Wähle eine andere Liste, folge den vorgesehenen Links
+und gehe im selben Tab zurück und wieder vorwärts. Auf einer Adresse mit
+expliziter Auswahl muss diese gültig bleiben. Der alte Speicherwert darf
+weder die URL überschreiben noch eine andere Auswahl anzeigen.
+[Sitzungsspeicher](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) ·
+[Fehler beim Schreiben](https://developer.mozilla.org/en-US/docs/Web/API/Storage/setItem).
+
+Führe zusätzlich zum normalen Playwright-Lauf einen
+[Chrome-Lauf mit Verlaufscache](testing.md#chrome-verlaufscache-prüfen) aus.
+Prüfe in beiden Richtungen die sichtbaren Bedienelemente, Filter und die
+Auswahl gegen die wieder aufgerufene URL.
+
 ## Tatsächliche Prüfung und Grenzen
 
 Für die Abnahme ohne JavaScript das native `<details>` bei schmaler Breite über

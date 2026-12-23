@@ -205,6 +205,10 @@ Pro betroffenem Projektformular im echten Browser prüfen:
   gespeicherten Testeintrag gegen die sichtbare Auswahl prüfen. Den
   vorgesehenen Kontaktweg mit deaktiviertem JavaScript aufrufen.
 
+Wenn die Vorauswahl aus einer [teilbaren Auswahlliste](mobile-navigation.md#teilbare-auswahllisten)
+kommt, prüfe die Formularwerte auch nach Speicherfehlern und
+Verlaufsnavigation.
+
 In der lokalen Stichprobe mit WordPress 7.1.4 und Gravity Forms 3.3.0
 war das Auswahlfeld in Chromium 156 und Firefox 157 bei beiden Ereignissen
 bereits im DOM und noch unsichtbar. Im nächsten Frame war es bedienbar.
