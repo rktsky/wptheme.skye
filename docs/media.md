@@ -119,6 +119,31 @@ langen Texten dürfen weit entfernte Folgefotos später laden. Erfasse
 Abrufzahlen und Speed Index getrennt und prüfe das Zeitlimit mit dem
 vereinbarten Messprofil.
 
+### Vorgeladene Bilder mit Einblendung
+
+Ein vorgeladenes Bild kann bereits vollständig sichtbar sein, bevor ein
+verzögertes Skript seine Deckkraft für eine Einblendung zurücksetzt.
+Miss die berechnete Deckkraft und Skalierung ab dem ersten sichtbaren
+Bild und erfasse Beginn und Ende des Effekts. CLS allein erfasst den
+Wechsel der Deckkraft nicht.
+
+Wenn eine Projektkomponente die Einblendung verwendet, muss ihr
+Startzustand vor dem ersten Zeichnen bereitstehen. Beginne den Effekt
+einmalig, sobald das Bild dekodiert und sein Ausschnitt sichtbar ist.
+Ein später geladenes Hauptskript übernimmt den bereits erreichten
+Zustand. Bei einem Bildfehler oder Abbruch gelten sofort normale Deckkraft
+und Skalierung, auch für den nativen Alternativtext. Kann der Startzustand
+nicht rechtzeitig gesetzt werden oder bleibt das Skript aus, muss die
+Komponente ohne Einblendeffekt sichtbar sein.
+Binde die Vorbereitung an die tatsächlich betroffene Komponente.
+[Laden und Dekodieren eines Bilds](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decode).
+
+Prüfe mit leerem und warmem Cache. Verzögere die Bild- und Skriptantworten
+auch getrennt und scrolle zum Bild. Prüfe einen Bildfehler, ein blockiertes
+Skript und einen abgebrochenen Effekt separat. Wiederhole mit reduzierter
+Bewegung und ohne JavaScript. Kontrolliere jeweils die sichtbare Ausgabe
+und die Anzahl der Animationsstarts.
+
 ### Horizontale Vorschaulisten
 
 Miss bei langen horizontalen Bildleisten in einem frischen Browserkontext,

@@ -245,6 +245,21 @@ Bei einem späteren Neuaufbau muss das Projekt die aktuellen Regeln und
 Optionen erneut prüfen. Skyes Quelltests sichern den unveränderten nativen
 Initialisierer und das native Optionsmarkup ab.
 
+### Einmalige Übergabe an ein Formular
+
+Wenn ein Projekt eine Auswahl einmalig an ein Formular übergibt, setze
+den Wert in einem eigenen regulären Eingabefeld. So kann der Browser
+eine nachträgliche Benutzereingabe beim Neuladen selbst wiederherstellen.
+Prüfe den tatsächlich gesendeten Formularwert.
+
+Ändere den übernommenen Wert und lade die Seite neu. Prüfe den aktuellen
+Feldwert im Browser. Öffne das Formular danach im selben Tab über
+einen unabhängigen Navigationsweg mit einem neuen Verlaufseintrag.
+Dort wird keine alte Übergabe mehr eingesetzt. Das Feld zeigt seinen
+regulären Ausgangswert. Ein beim Neuladen wiederhergestellter Wert
+allein zeigt nicht, ob die Übergabe erneut ausgeführt wurde.
+[Wiederhergestellter Zustand beim Navigieren](https://html.spec.whatwg.org/multipage/browsing-the-web.html#persisted-history-entry-state).
+
 ### Währung und Preise
 
 Nach einer Gravity-Forms-Neuinstallation die erwartete Website-Währung mit

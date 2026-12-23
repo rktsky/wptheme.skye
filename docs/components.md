@@ -71,6 +71,24 @@ Keine Quelle fällt auf eine andere zurück. Null-/Leer-/Nullzahlwerte sind kein
 
 Der historische `rights()`-Helper bleibt ein ausdrücklich dokumentierter Login-/Rollengate für frühe Legacy-Aufrufer. Neue Schreib-/Objektrechte müssen `current_user_can()` mit dem konkreten Objekt prüfen. Eine verweigerte Antwort liefert 404/No-Cache und endet; der aufrufende Code darf vorher noch keine Ausgabe senden.
 
+### Leere Folgeseiten in gefilterten Archiven
+
+Ein gespeicherter Archivlink kann auf eine inzwischen leere Folgeseite
+zeigen, obwohl dieselbe Auswahl noch Treffer hat. Verweist der vorhandene
+Gesamtzähler für dieselbe Abfrage auf Treffer, biete die erste Seite mit
+denselben Filtern und derselben Sortierung an. Bei bestätigten null
+Treffern zeige den passenden Ausweg für eine leere Auswahl. In WordPress
+kann `found_posts` bei einer leeren Folgeseite auf null bleiben. Verwende
+für die Entscheidung nur einen Gesamtzähler, dessen Ergebnis auch in
+diesem Fall feststeht. [Ermittlung der Trefferzahl in WordPress](https://developer.wordpress.org/reference/classes/wp_query/set_found_posts/).
+
+Prüfe einen gespeicherten Link auf eine leere Folgeseite und einen Filter,
+der tatsächlich null Treffer liefert. Sende nach beiden Fällen erneut ab.
+Wird die Sortierung ausgeblendet, soll das tatsächliche Filterformular
+ihren gültigen Wert genau einmal mitsenden, etwa über ein Hidden-Feld.
+Prüfe sowohl die dynamisch aktualisierte Ergebnisliste als auch den
+normalen GET-Aufruf ohne JavaScript.
+
 ## Native Bootstrap-6-Navigation
 
 Der unverändert mitgelieferte alte Fremd-Walker konnte seine unterstützte Bootstrap-Version nicht zurückgeben. Skye 3 verwendet deshalb den nativen WordPress-Walker und öffentliche, nur für `skye_bootstrap` markierte Menüs aktive Filter. Core behält aktuelle Seite, Vorfahren, `aria-current`, Sprache und Plugin-Berechtigungen pro Request. `MenuCache` bleibt als dünner alter Konstruktor-Einstieg erhalten; er speichert kein fertiges Menü-HTML. `?ctmenu=delete` hat keinen Effekt, der alte Purge-Callback erzeugt keine weitere Cachemutation.

@@ -156,6 +156,8 @@ zur Abnahme:
   zusätzlich mehrzeilige Überschriften und ihren Abstand zu Trennlinien messen.
 - [Vorschauen mit variablen Bildlegenden](media.md#vorschauen-mit-variablen-bildlegenden)
   auf sichtbare Handlungslinks und rechtzeitige Bildanzeige beim Scrollen prüfen.
+- [Vorgeladene Bilder mit Einblendung](media.md#vorgeladene-bilder-mit-einblendung)
+  vom ersten sichtbaren Bild bis zum Ende des Effekts prüfen.
 - [Horizontale Vorschaulisten](media.md#horizontale-vorschaulisten) auf frühe
   Bildabrufe, erreichbare Grossbilder und die Auswahlkontur nach einem Breitenwechsel prüfen.
 - [Komponentenkontexte](components.md#komponenten-laden) auf reservierte
@@ -172,6 +174,9 @@ zur Abnahme:
   vom ersten Modulabruf bis zu Tastatur, Formularanker und Serverfehlern prüfen.
 - [Vorauswahl in bedingten Feldern](forms-native-contracts.md#vorauswahl-in-bedingten-feldern)
   bei der Initialisierung, nach Feldersatz und nach manuellem Leeren prüfen.
+- [Leere Folgeseiten](components.md#leere-folgeseiten-in-gefilterten-archiven)
+  und [einmalige Formularübergaben](forms-native-contracts.md#einmalige-übergabe-an-ein-formular)
+  über direkte Adressen und unabhängige Navigationswege prüfen.
 - [Verfügbarkeit von Anfragen](forms-native-contracts.md#verfügbarkeit-von-anfragen)
   vom Einstiegslink bis zum Hinweis auf der Zielseite abgleichen.
 - [Formulargeometrie und verzögert geladene Bilder](performance.md#formulargeometrie-und-verzögert-geladene-bilder)
