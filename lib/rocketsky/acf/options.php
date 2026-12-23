@@ -71,7 +71,7 @@ function skye_authorize_theme_options( $post_id ) {
 add_action( 'acf/save_post', 'skye_authorize_theme_options', 5 );
 
 /**
- * Read known legacy settings through Core's option cache once per request and blog.
+ * Read the legacy settings once for the current site and locale.
  *
  * Avoid persisting a duplicate unbounded transient of the same native options.
  * The historical global remains available to child-theme presentation code.
@@ -84,11 +84,11 @@ add_action( 'acf/save_post', 'skye_authorize_theme_options', 5 );
  */
 function get_theme_options() {
 	global $theme_options;
-	static $loaded_blog = null;
-	$blog_id = get_current_blog_id();
-	if ( ! is_array( $theme_options ) || $loaded_blog !== $blog_id ) {
+	static $loaded_context = null;
+	$context = array( get_current_blog_id(), get_locale() );
+	if ( ! is_array( $theme_options ) || $loaded_context !== $context ) {
 		$theme_options = array();
-		$loaded_blog = $blog_id;
+		$loaded_context = $context;
 		$names = array(
 			'theme_options_theme_logo' => 'theme_logo',
 			'theme_options_favicon' => 'favicon',
@@ -103,6 +103,7 @@ function get_theme_options() {
 }
 add_action( 'init', 'get_theme_options' );
 add_action( 'switch_blog', 'get_theme_options', 10, 0 );
+add_action( 'change_locale', 'get_theme_options', 10, 0 );
 
 /**
  * Invalidate only the request read cache after a native legacy option write.

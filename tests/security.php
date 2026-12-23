@@ -133,7 +133,8 @@ function wp_unslash( $value ) {
  * @return mixed Stored value or the supplied default.
  */
 function get_option( $key, $default = false ) {
-	return $GLOBALS['native_options'][ $key ] ?? $default;
+	$GLOBALS['fixture_option_reads'][ $key ] = ( $GLOBALS['fixture_option_reads'][ $key ] ?? 0 ) + 1;
+	return $GLOBALS['fixture_localized_options'][ get_current_blog_id() ][ get_locale() ][ $key ] ?? $GLOBALS['native_options'][ $key ] ?? $default;
 }
 
 /**
@@ -157,6 +158,16 @@ function wp_prime_option_caches( $options ) {
  */
 function get_current_blog_id() {
 	return $GLOBALS['fixture_blog'] ?? 1;
+}
+
+/**
+ * Supply the request locale for the legacy options context regression.
+ *
+ * @since 2026-12-23
+ * @return string Current fixture locale.
+ */
+function get_locale() {
+	return $GLOBALS['fixture_locale'] ?? 'en_US';
 }
 
 /**
@@ -297,6 +308,32 @@ $GLOBALS['fixture_blog'] = 1;
 $GLOBALS['native_options']['theme_options_theme_logo'] = '0';
 do_action( 'switch_blog', 1, 2, 'restore' );
 security_check( '0' === $GLOBALS['theme_options']['theme_logo'], 'Restoring a blog never reuses another blog settings' );
+$GLOBALS['fixture_localized_options'] = array(
+	1 => array( 'de_CH' => array( 'theme_options_theme_logo' => 'First site, German' ) ),
+	2 => array( 'de_CH' => array( 'theme_options_theme_logo' => 'Second site, German' ) ),
+);
+$GLOBALS['fixture_locale'] = 'de_CH';
+do_action( 'change_locale', 'de_CH' );
+security_check( 'First site, German' === $GLOBALS['theme_options']['theme_logo'], 'A locale switch refreshes the historical options global in the same site' );
+$reads_before_repeat = $GLOBALS['fixture_option_reads'];
+for ( $consumer = 0; $consumer < 6; $consumer++ ) {
+	security_check( 'First site, German' === get_theme_options()['theme_logo'], 'Repeated consumers see the same site and locale options' );
+}
+security_check( $reads_before_repeat === $GLOBALS['fixture_option_reads'], 'Repeated consumers add no native option reads in the same context' );
+$GLOBALS['fixture_blog'] = 2;
+do_action( 'switch_blog', 2, 1, 'switch' );
+security_check( 'Second site, German' === get_theme_options()['theme_logo'], 'The second site has independent settings in the same locale' );
+$GLOBALS['fixture_blog'] = 1;
+do_action( 'switch_blog', 1, 2, 'restore' );
+security_check( 'First site, German' === get_theme_options()['theme_logo'], 'Restoring the site also respects its current locale' );
+$GLOBALS['fixture_locale'] = 'en_US';
+do_action( 'change_locale', 'en_US' );
+security_check( '0' === $GLOBALS['theme_options']['theme_logo'], 'Restoring the locale restores the original native value' );
+$GLOBALS['fixture_locale'] = 'de_CH';
+security_check( 'First site, German' === get_theme_options()['theme_logo'], 'The native locale also separates reads when a locale filter changes without a switch action' );
+$GLOBALS['fixture_locale'] = 'en_US';
+security_check( '0' === get_theme_options()['theme_logo'], 'A direct read after a locale filter is restored reuses no other language value' );
+unset( $GLOBALS['fixture_localized_options'] );
 $writes_before_native_hooks = $GLOBALS['settings_writes'];
 foreach ( array( 'added_option', 'updated_option', 'deleted_option' ) as $hook ) {
 	security_check( 10 === has_action( $hook, 'skye_invalidate_theme_options_cache' ), 'The actual cache invalidator is registered on ' . $hook );
