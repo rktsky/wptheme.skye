@@ -245,6 +245,44 @@ Bei einem späteren Neuaufbau muss das Projekt die aktuellen Regeln und
 Optionen erneut prüfen. Skyes Quelltests sichern den unveränderten nativen
 Initialisierer und das native Optionsmarkup ab.
 
+### Anfrageziele mit Vorbelegung
+
+Prüfe vor der Ausgabe eines Links mit Vorbelegung, ob die Zielseite
+veröffentlicht und öffentlich erreichbar ist. Der Anker muss zur
+tatsächlich gerenderten aktiven Baukastenzeile führen. Lies die für diese
+Zeile gespeicherte Formularauswahl. Das ausgewählte Formular muss aktiv und
+ausserhalb des Papierkorbs sein. Prüfe, ob es ein sichtbares, bearbeitbares
+Feld mit aktivierter dynamischer Befüllung und passendem Parameternamen
+eindeutig ausgibt. Fehlt eine dieser Voraussetzungen, etwa nach einem
+Formularwechsel, verlinke den allgemeinen Kontakt ohne den veralteten
+Anker oder Parameter. Der öffentliche Parameter dient ausschliesslich der
+Vorbelegung. Die Empfänger leitet das Projekt aus seiner eigenen geprüften
+Konfiguration ab.
+[Dynamische Feldbefüllung](https://docs.gravityforms.com/using-dynamic-population/).
+
+Prüfe den Formularstatus am vollständigen Ergebnis von `GFAPI::get_form()`.
+Gravity Forms 3.3.0 setzt `is_active` und `is_trash` nach dem Filter
+`gform_form_post_get_meta` aus dem nativen Formulardatensatz. Eine
+Statussimulation allein auf diesem Filter kann deshalb wieder überschrieben
+werden. Decke aktive, inaktive, im Papierkorb liegende und fehlende
+Formulare an der vollständigen API-Rückgabe ab.
+[Formulare über GFAPI lesen](https://docs.gravityforms.com/getting-forms-with-the-gfapi/) ·
+[Filter für Formularmetadaten](https://docs.gravityforms.com/gform_form_post_get_meta/).
+
+Prüfe in WordPress separat, welche Formular-ID der Baukasten tatsächlich
+gespeichert hat und ob der erwartete Anker noch sichtbar ist. Wechsle das
+Formular und das Zielfeld in der Testumgebung. Öffne den erzeugten Link mit
+und ohne JavaScript. Kontrolliere jeweils den sichtbaren Feldwert, die
+Bearbeitbarkeit und den vorgesehenen Rückfall nach einem Wechsel. Vergleiche
+bei einem Testversand die abgefangenen Empfänger mit der geprüften
+Formularkonfiguration, auch bei verändertem URL-Parameter.
+
+Die lokale Gegenprobe mit dem unveränderten Gravity Forms 3.3.0 auf
+WordPress 7.1.4 las ein synthetisches Formular aktiv, inaktiv und im
+Papierkorb getrennt ein. Das vollständige API-Ergebnis lieferte jeweils
+den gespeicherten Status, obwohl der Metadatenfilter andere Werte gesetzt
+hatte. Nach der Löschung lieferte der Aufruf `false`.
+
 ### Einmalige Übergabe an ein Formular
 
 Wenn ein Projekt eine Auswahl einmalig an ein Formular übergibt, setze

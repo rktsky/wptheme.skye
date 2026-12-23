@@ -174,6 +174,8 @@ zur Abnahme:
   vom ersten Modulabruf bis zu Tastatur, Formularanker und Serverfehlern prüfen.
 - [Vorauswahl in bedingten Feldern](forms-native-contracts.md#vorauswahl-in-bedingten-feldern)
   bei der Initialisierung, nach Feldersatz und nach manuellem Leeren prüfen.
+- [Anfrageziele mit Vorbelegung](forms-native-contracts.md#anfrageziele-mit-vorbelegung)
+  vom öffentlichen Anker bis zum tatsächlich ausgewählten Formular und Feld prüfen.
 - [Leere Folgeseiten](components.md#leere-folgeseiten-in-gefilterten-archiven)
   und [einmalige Formularübergaben](forms-native-contracts.md#einmalige-übergabe-an-ein-formular)
   über direkte Adressen und unabhängige Navigationswege prüfen.
