@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 3.6.0
 
 - Der Projektstarter `tools/start-project.php` erstellt ein eigenständiges Theme aus einem geprüften lokalen Release-Tag. Die Architekturprüfung erkennt nach einem Merge verbliebene Skye-Textdomains und eine fehlende oder abweichende Registrierung.
 - Der Release-Export weist widersprüchliche Theme- und Paketversionen, unvollständige Header und eine unbeabsichtigte Parent-Abhängigkeit vor dem Build zurück.
