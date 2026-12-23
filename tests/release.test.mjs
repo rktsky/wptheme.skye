@@ -84,6 +84,7 @@ before(async () => {
 	await fs.writeFile(path.join(root, 'README.md'), 'Committed release fixture.\n');
 	await fs.mkdir(path.join(root, 'docs'));
 	await fs.writeFile(path.join(root, 'docs', 'security.md'), 'Synthetic internal source audit, never a public runtime asset.\n');
+	await fs.writeFile(path.join(root, 'docs', 'project.md'), 'Internal fork baseline and project acceptance.\n');
 	await fs.mkdir(path.join(root, 'tests'));
 	await fs.writeFile(path.join(root, 'tests', 'never-run.php'), '<?php throw new RuntimeException("Development code leaked");\n');
 	await git('init', '--quiet');
@@ -114,6 +115,7 @@ test('clean HEAD export ships only verified current assets and licenses', {timeo
 	const metadata = JSON.parse(await fs.readFile(path.join(output, 'release.json'), 'utf8'));
 	assert.equal(metadata.revision, revision);
 	assert.equal(metadata.version, releaseVersion);
+	assert.ok(!Object.hasOwn(metadata.files, 'docs/project.md'));
 	assert.equal(metadata.node, compilerVersion, 'The release records the actual compiler runtime.');
 	assert.equal(Object.keys(metadata.files).length, result.files);
 	assert.ok(metadata.files['dist/assets.json']);
@@ -126,6 +128,44 @@ test('clean HEAD export ships only verified current assets and licenses', {timeo
 	}
 	assert.ok(Array.isArray(manifest._licenses) && manifest._licenses.length >= 2);
 	for (const license of manifest._licenses) assert.ok(metadata.files['dist/' + license], 'Every current provider license belongs to the release inventory.');
+});
+
+test('standalone releases accept WordPress comment headers and reject ambiguous project identities', {timeout: 180000}, async () => {
+	const name = 'Theme Name: Muster';
+	const version = 'Version: ' + releaseVersion;
+	const boundary = `/*\n${name}\n`.padEnd(8191 - version.length, '.') + '\n' + version;
+	const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'));
+	const invalid = [
+		['style.css', `/*\n${name}\n * version: 0.0.0\n${version}\n*/`, /Version/],
+		['style.css', `/*\n${name}\n<? Version: 0.0.0\n${version}\n*/`, /short PHP tag/],
+		['style.css', `/*\n${name}\n${version}\n${version}\n*/`, /Version/],
+		['style.css', `/*\n${name}\n${version}0\n*/`, /versions disagree/],
+		['style.css', `/*\n${name}\n${'ü'.repeat(4096)}\n${version}\n*/`, /Version/],
+		['style.css', boundary + '0\n*/', /Incomplete.*Version/],
+		['style.css', `/*\nTheme Name: */\n${version}\n`, /Theme Name/],
+		['style.css', `/*\n${name}\n * Theme Name: Duplicate\n${version}\n*/`, /Theme Name/],
+		['style.css', `/*\n${name}\n${version}\n * TEMPLATE: skye\n*/`, /Template/],
+		['package-lock.json', JSON.stringify({...lock, name: lock.name + '-other'}), /package-lock.json/],
+		['package-lock.json', JSON.stringify({...lock, version: releaseVersion + '0'}), /package-lock.json/],
+		['package-lock.json', JSON.stringify({...lock, lockfileVersion: 3}), /npm 6/],
+	];
+	const output = path.join(temporary, 'project');
+	for (const [file, contents, error] of invalid) {
+		try {
+			await fs.writeFile(path.join(root, file), contents);
+			await git('commit', '--quiet', '-m', 'Exercise conflicting release identity', '--', file);
+			await assert.rejects(release({root, output}), error);
+			await assert.rejects(fs.lstat(output), {code: 'ENOENT'});
+		} finally { await git('reset', '--hard', revision); }
+	}
+	try {
+		const style = `/**\r * ${name}\r * VERSION:\t${releaseVersion} */\r`;
+		await fs.writeFile(path.join(root, 'style.css'), style);
+		await git('commit', '--quiet', '-m', 'Exercise supported WordPress header formatting', '--', 'style.css');
+		const result = await release({root, output});
+		assert.equal(result.version, releaseVersion);
+		assert.equal(await fs.readFile(path.join(output, 'style.css'), 'utf8'), style);
+	} finally { await git('reset', '--hard', revision); }
 });
 
 test('dirty, ignored, local-only export rules and unsafe output are rejected before publication', async () => {

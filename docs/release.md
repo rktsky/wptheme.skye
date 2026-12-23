@@ -12,7 +12,25 @@ npm audit --audit-level=moderate
 node tools/release.mjs /absoluter/existierender/elternordner/skye-release
 ```
 
-Der Zielordner darf noch nicht existieren und muss ausserhalb des Quellcheckouts liegen. Das Programm baut den normalen Assetstand, prüft den unveränderten Gitstand nochmals und exportiert den erfassten Commit über `git archive` in ein temporäres Verzeichnis. Es schreibt keine ZIP-Datei und veröffentlicht oder installiert nichts. Nach abgeschlossener Prüfung wird das vorbereitete Verzeichnis an den Zielpfad verschoben. Vorhandene Ziele werden abgelehnt; ein Fehler entfernt ausschliesslich das vom Programm angelegte temporäre Verzeichnis.
+Gib einen neuen Ordner ausserhalb des Quellcheckouts an. Sein übergeordneter
+Ordner muss existieren. Der Export vergleicht Paketname und Version in
+`package.json` und dem [npm-6-Lockfile](https://docs.npmjs.com/cli/v6/configuring-npm/package-lock-json/).
+Er entpackt den erfassten Commit mit `git archive` in ein temporäres Verzeichnis.
+In den ersten 8192 Bytes der exportierten
+[style.css](https://developer.wordpress.org/themes/core-concepts/main-stylesheet/)
+müssen Name und Version des Themes eindeutig und vollständig angegeben sein.
+Die Version muss mit dem Paket übereinstimmen. Ein `Template`-Header würde ein
+Parent-Theme voraussetzen. Skye lehnt ihn für diesen eigenständigen Export ab.
+Kurze PHP-Tags vor den Feldern lesen die geprüften WordPress-Versionen
+[unterschiedlich](https://developer.wordpress.org/reference/functions/get_file_data/).
+Lass sie weg.
+
+Nach der Header- und Lizenzprüfung baut das Programm die Assets. Es prüft den
+Gitstand nach dem Build und vor der Übergabe an den Zielpfad erneut. Bei einem
+Fehler entfernt es ausschliesslich sein temporäres Verzeichnis. Es erzeugt
+keine ZIP-Datei und veröffentlicht oder installiert nichts. `README.md` und
+`CHANGELOG.md` sind öffentlich lesbar. Lege Projektabnahmen unter
+`docs/project.md` ab und halte private Betriebsdaten ganz aus Git heraus.
 
 `.gitattributes` ist die verbindliche Exportgrenze. Tests, Tools, interne Dokumentation, CI-Konfiguration, Entwicklungsassets, Paketmanifeste und Entwicklungskonfiguration gehören nicht zum ausgelieferten Theme. Der Publisher verweigert zusätzlich einen Export mit `docs/`. Für das Webroot den geprüften Export verwenden, nicht das vollständige Quellrepository. Lokale `info/attributes`-Überschreibungen werden abgelehnt; globale Attributdateien verändern diesen Export nicht. Symlinks und Submodule sind keine zulässigen Releasequellen. Ignorierte Dateien unter den Build-Quellbereichen werden abgelehnt, damit etwa eine lokale `.env` nicht versehentlich als Bild-/Fontasset gebaut wird.
 
@@ -33,7 +51,7 @@ im Export vorhanden. Für Git 1.8 bleibt die
 saubere Exportprüfung über den [engen Legacy-Fallback](release-compatibility.md)
 erhalten; ein unbekannter Gitfehler bricht weiterhin ab.
 
-Die eigene Theme-Lizenz sowie die fünf Original-Lizenzen von Bootstrap, Font Awesome und Floating UI bleiben enthalten. Die erfassten Critical-PHP-Quellen müssen im Export denselben SHA-256-Digest wie im Build haben. `release.json` dokumentiert Commit, Theme-/Bootstrap-Version, verwendete Node-Version und SHA-256-Digests sämtlicher Nutzdateien. Die Datei inventarisiert sich selbst nicht. Theme- und Paketversion müssen übereinstimmen. `.nvmrc` und `.npmrc` bleiben als Entwicklungskonfiguration aus dem Release ausgeschlossen. Ein sauberes Exportverzeichnis ist ein überprüfbares Artefakt und kein Nachweis über eine bereits erfolgte Veröffentlichung.
+Die eigene Theme-Lizenz sowie die fünf Original-Lizenzen von Bootstrap, Font Awesome und Floating UI bleiben enthalten. Die erfassten Critical-PHP-Quellen müssen im Export denselben SHA-256-Digest wie im Build haben. `release.json` dokumentiert Commit, Theme-/Bootstrap-Version, verwendete Node-Version und SHA-256-Digests sämtlicher Nutzdateien. Die Datei inventarisiert sich selbst nicht. `.nvmrc` und `.npmrc` bleiben als Entwicklungskonfiguration aus dem Release ausgeschlossen. Ein sauberes Exportverzeichnis ist ein überprüfbares Artefakt und kein Nachweis über eine bereits erfolgte Veröffentlichung.
 
 Git, `tar`, die dokumentierte Node-/npm-Laufzeit und die aus dem Lockfile installierten Buildabhängigkeiten sind Voraussetzungen. Eine installierte Produktionssite oder Produktionszugangsdaten werden für den Export nicht benötigt.
 

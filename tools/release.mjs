@@ -167,6 +167,40 @@ async function inventory(directory, relative = '') {
 	return result;
 }
 
+/**
+ * Checks the theme headers WordPress reads against the locked package version.
+ *
+ * Core's get_file_data() reads the first 8 KiB and uses the first occurrence.
+ * Reject duplicates and short PHP tags, which the supported Core versions
+ * parse differently, so another line cannot mask a stale project header.
+ *
+ * @param {Buffer} style Exported style.css bytes.
+ * @param {string} version Expected version from the locked project.
+ * @throws {Error} If the standalone theme identity is ambiguous or incomplete.
+ * @return {void}
+ */
+function checkThemeIdentity(style, version) {
+	const limit = 8 * 1024;
+	const lines = style.toString('utf8', 0, limit).split(/[\r\n]/);
+	const fields = new Map();
+	for (const [index, line] of lines.entries()) {
+		const match = /^(?:[ \t]*(<\?(?:php)?))?[ \t/*#@]*(Theme Name|Version|Template):([^\n]*)$/i.exec(line);
+		if (!match) continue;
+		const [, prefix, label, value] = match;
+		const key = label.toLowerCase();
+		if (prefix === '<?') throw new Error('Unsupported short PHP tag before style.css header: ' + label);
+		if (key === 'template') throw new Error('A standalone theme must not declare a Template header.');
+		if (fields.has(key)) throw new Error('Duplicate style.css header: ' + label);
+		if (index === lines.length - 1 && style.length > limit && ![10, 13].includes(style[limit])) {
+			throw new Error('Incomplete style.css header in the first 8192 bytes: ' + label);
+		}
+		fields.set(key, value.split(/\*\/|\?>/, 1)[0].replace(/^[ \t\v\0]+|[ \t\v\0]+$/g, ''));
+	}
+	if (!fields.get('theme name') || fields.get('theme name') === '0') throw new Error('Missing Theme Name in style.css.');
+	if (!fields.get('version')) throw new Error('Missing Version in style.css.');
+	if (fields.get('version') !== version) throw new Error('Theme and package versions disagree.');
+}
+
 /** Build and export one clean revision into a new external folder. */
 export async function release({root = defaultRoot, output} = {}) {
 	root = await fs.realpath(root);
@@ -178,10 +212,14 @@ export async function release({root = defaultRoot, output} = {}) {
 	catch (error) { if (error.code !== 'ENOENT') throw error; }
 	const revision = await cleanRevision(root);
 	const packageData = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
-	if (typeof packageData.version !== 'string' || typeof packageData.devDependencies?.bootstrap !== 'string') throw new Error('Missing release package versions.');
-	await build(root);
-	if (await cleanRevision(root) !== revision) throw new Error('Source revision changed during release build.');
-	const {manifest, files} = await readReleaseAssets(path.join(root, 'dist'));
+	const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'));
+	if (!isObject(packageData) || typeof packageData.devDependencies?.bootstrap !== 'string') throw new Error('Missing release package versions.');
+	if (!isObject(lock) || lock.lockfileVersion !== 1) throw new Error('Expected npm 6 package-lock.json format.');
+	for (const key of ['name', 'version']) {
+		if (typeof packageData[key] !== 'string' || !packageData[key].trim() || packageData[key] !== lock[key]) {
+			throw new Error('Missing or inconsistent ' + key + ' in package.json and package-lock.json.');
+		}
+	}
 	let staging = await fs.mkdtemp(path.join(parent, '.skye-release-'));
 	try {
 		await extractRevision(root, revision, staging);
@@ -189,9 +227,11 @@ export async function release({root = defaultRoot, output} = {}) {
 			try { await fs.lstat(path.join(staging, name)); throw new Error('Development path leaked through git archive: ' + name); }
 			catch (error) { if (error.code !== 'ENOENT') throw error; }
 		}
-		const style = await fs.readFile(path.join(staging, 'style.css'), 'utf8');
-		if (!new RegExp('^Version:\\s*' + packageData.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'm').test(style)) throw new Error('Theme and package versions disagree.');
+		checkThemeIdentity(await fs.readFile(path.join(staging, 'style.css')), packageData.version);
 		if ((await fs.readFile(path.join(staging, 'LICENSE'))).length === 0) throw new Error('Missing theme license.');
+		await build(root);
+		if (await cleanRevision(root) !== revision) throw new Error('Source revision changed during release build.');
+		const {manifest, files} = await readReleaseAssets(path.join(root, 'dist'));
 		for (const source of manifest._performance.critical.sources) {
 			if (digest(await regularFile(staging, source.path)) !== source.sha256) throw new Error('Exported critical source differs from build: ' + source.path);
 		}
