@@ -195,6 +195,15 @@ namespace {
 	function delivery_native_footer() {
 		wp_scripts()->do_footer_items();
 	}
+	/**
+	 * Record a public timing boundary without touching any script filter.
+	 *
+	 * @since 2026-12-23
+	 * @return void
+	 */
+	function delivery_record_footer_time() {
+		$GLOBALS['delivery_timing_marks'][] = hrtime( true );
+	}
 	add_action( 'wp_print_footer_scripts', 'delivery_native_footer', 20 );
 	add_filter( 'skye_static_script_bundle', 'delivery_plan' );
 	try {
@@ -225,6 +234,21 @@ namespace {
 		delivery_output();
 		perf_check( wp_scripts()->registered['delivery-two']->src === $bundle, 'Repeated native requests reuse the same content-addressed artifact.' );
 		remove_filter( 'print_scripts_array', array( $observer, 'prepare_scripts' ), PHP_INT_MAX );
+		$GLOBALS['delivery_timing_marks'] = array();
+		add_action( 'wp_print_footer_scripts', 'delivery_record_footer_time', 1 );
+		add_action( 'wp_print_footer_scripts', 'delivery_record_footer_time', PHP_INT_MAX );
+		try {
+			$GLOBALS['delivery_plan'] = delivery_graph();
+			$observer = new StaticDelivery();
+			perf_check( $html === delivery_output(), 'Timing the public footer action preserves the exact ordered script output and hashed source.' );
+			$timing_marks = $GLOBALS['delivery_timing_marks'];
+			perf_check( count( $timing_marks ) === 2 && $timing_marks[1] >= $timing_marks[0], 'Both public timing callbacks observe the footer section.' );
+		} finally {
+			remove_filter( 'print_scripts_array', array( $observer, 'prepare_scripts' ), PHP_INT_MAX );
+			remove_action( 'wp_print_footer_scripts', 'delivery_record_footer_time', 1 );
+			remove_action( 'wp_print_footer_scripts', 'delivery_record_footer_time', PHP_INT_MAX );
+			unset( $GLOBALS['delivery_timing_marks'] );
+		}
 		$cdn = ( new ReflectionClass( DeliverySettings::class ) )->newInstanceWithoutConstructor();
 		add_filter( 'script_loader_src', array( $cdn, 'map' ), 90 );
 		$core_file = ABSPATH . WPINC . '/interactivity-api/class-wp-interactivity-api.php';

@@ -163,7 +163,9 @@ zur Abnahme:
 - [Komponentenkontexte](components.md#komponenten-laden) auf reservierte
   Schlüssel prüfen. Linkbeschriftung und Ziel gemeinsam abnehmen.
 - [Lokale Skriptpakete](performance.md#lokale-skripte-bündeln) auf native
-  Reihenfolge und Ausführung prüfen. Bei [SVG-Animationen](performance.md#svg-animationen)
+  Reihenfolge und Ausführung prüfen. Bei [Zeitmessungen](performance.md#zeitmessung-und-skriptausgabe)
+  die tatsächlich ausgelieferten Skripte mit einer regulären Antwort abgleichen.
+  Bei [SVG-Animationen](performance.md#svg-animationen)
   zusätzlich die Layoutarbeit pro Frame messen.
 - [Formular-CSS vor dem ersten Formular](forms-native-contracts.md#erste-formularausgabe-und-css)
   sowie [Betreff und ausgefüllte Angaben](forms-native-contracts.md#betreff-und-ausgefüllte-angaben)

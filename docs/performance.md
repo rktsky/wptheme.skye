@@ -24,6 +24,24 @@ Quelldatei. Für beide Fälle muss WordPress die Einzeldateien ausgeben.
 [Strict Mode](https://tc39.es/ecma262/#sec-strict-mode-code) ·
 [`currentScript`](https://html.spec.whatwg.org/multipage/dom.html#dom-document-currentscript).
 
+### Zeitmessung und Skriptausgabe
+
+Ein zusätzlicher Zeitmesser an einem vom Bündler geprüften Hook kann die
+Liste der Callbacks ändern. Skye liefert dann unter Umständen die
+Einzeldateien aus. Vergleiche deshalb jede instrumentierte Antwort mit
+einer regulären Antwort derselben Route und desselben Stands bei gleichem
+Cachezustand. Erfasse die tatsächlich ausgegebenen Skripte in ihrer
+Reihenfolge samt URLs, Ladeattributen und Dateinamen mit Inhaltshash.
+Weicht die Ausgabe ab, verwirf die Messung für den Vergleich der
+Auslieferungspfade.
+
+Miss bei solchen Schutzprüfungen nur an den umgebenden öffentlichen
+Aktionen. Beispielsweise können zwei Zeitmarken die WordPress-Aktion
+`wp_print_footer_scripts` vor und nach der eigentlichen Skriptausgabe
+einfassen. Die gemessene Zeit gehört zum gesamten Abschnitt zwischen
+den Marken, einschliesslich aller dort ausgeführten Callbacks.
+[Öffentliche WordPress-Footer-Aktion](https://developer.wordpress.org/reference/hooks/wp_print_footer_scripts/).
+
 ## Mobile und Critical CSS
 
 Der normale Build erzeugt die vollständige CSS-Datei und einen Mobile-Peer. Er entfernt nur einfache `min-width`- beziehungsweise Bootstrap-6-`width >= Npx`-Bedingungen, die unter dem gemeinsamen Breakpoint nachweislich falsch sind. Unbedingte `@layer`-Hüllen sind zulässig; fremde Einheiten, Mischbedingungen, Supports-/Container-Kontexte und unbekannte Syntax bleiben erhalten. Native komplementäre Media-Bedingungen erlauben auch einen späteren Viewportwechsel. Build und Runtime lesen denselben Breakpoint.
