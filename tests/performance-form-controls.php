@@ -191,6 +191,10 @@ $first = skye_perf_form_tag( $compound_output );
 skye_perf_form_check( $first->get_attribute( 'value' ) === "O'Neil" && $first->get_attribute( 'name' ) === 'input_4.3' && $first->get_attribute( 'autocomplete' ) === 'given-name' && $first->get_attribute( 'aria-required' ) === 'true', 'Compound values, subinput names and ARIA/autocomplete contracts survive.' );
 skye_perf_form_check( $adapter->gravityforms( $compound_output ) === $compound_output, 'Existing classes and compound fragments remain byte-idempotent.' );
 
+$choice = '<select id="input_7_4" name="input_4" disabled aria-describedby="hint"><option value="" selected>Choose</option><optgroup label="Unavailable" disabled><option value="same">Former label</option></optgroup><option value="same">Current label</option></select>';
+$styled_choice = apply_filters( 'gform_field_content', $choice, $field, '', 0, 7 );
+skye_perf_form_check( $styled_choice === str_replace( '<select ', '<select class="form-control" ', $choice ), 'Skye classes the native select without changing its selected placeholder, value identities or disabled states.' );
+
 $honeypot = clone $field;
 $honeypot->type = 'honeypot';
 $protected = '<div class="gform_validation_container" aria-hidden="true"><input type="text" name="input_8" value="" tabindex="-1" autocomplete="new-password"></div>';

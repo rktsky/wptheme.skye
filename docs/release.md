@@ -160,6 +160,8 @@ zur Abnahme:
   über den nativen Ablauf prüfen.
 - [Formulare in geschlossenen Bereichen](forms-native-contracts.md#formulare-in-geschlossenen-bereichen)
   vom ersten Modulabruf bis zu Tastatur, Formularanker und Serverfehlern prüfen.
+- [Vorauswahl in bedingten Feldern](forms-native-contracts.md#vorauswahl-in-bedingten-feldern)
+  bei der Initialisierung, nach Feldersatz und nach manuellem Leeren prüfen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 

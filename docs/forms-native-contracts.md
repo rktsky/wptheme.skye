@@ -163,6 +163,55 @@ blockiere den Versand mit `abort_email`. Für den fehlgeschlagenen Versuch darf
 keine Übermittlungsbenachrichtigung entstehen.
 [Gravity Forms vor der Mailzustellung](https://docs.gravityforms.com/gform_pre_send_email/).
 
+### Vorauswahl in bedingten Feldern
+
+Steht der Wert beim Rendern fest, nutze die dynamische Feldbefüllung von
+Gravity Forms. Prüfe bei gecachten Seiten, dass der konkrete Formularaufruf
+seinen eigenen Kontext erhält. Für eine Vorauswahl, die erst im Browser
+möglich ist, binde die Projektlogik an das konkrete Formular und Feld.
+[Dynamische Feldbefüllung](https://docs.gravityforms.com/using-dynamic-population/).
+
+Gleiche den Feldzustand bei `gform/post_render` und `gform/post_init` ab.
+Ein bedingtes Feld kann bereits im DOM stehen und noch verborgen sein.
+Ermittle unmittelbar vor dem Setzen das aktuelle Feld im richtigen Formular.
+Es muss sichtbar und bedienbar sein. Wird es erst durch eine spätere
+Benutzereingabe eingeblendet, prüfe es auch nach der betroffenen nativen
+Feldaktion. Wiederholte Ereignisse dürfen dieselbe Auswahl nur einmal setzen.
+[Render-Ereignis](https://docs.gravityforms.com/gform-post_render/) ·
+[Initialisierungsereignis](https://docs.gravityforms.com/gform-post_init/) ·
+[Abschluss einer bedingten Feldaktion](https://docs.gravityforms.com/gform-conditional_logic-field_action-end/).
+
+Verwende einen stabilen Optionswert. Er muss im aktuellen Feld genau einmal
+vorkommen und anwählbar sein. Übersetzte oder geänderte Beschriftungen ändern
+die Zuordnung nicht. Deaktivierte Optionen und Optionsgruppen, doppelte
+Werte und der leere Platzhalter bleiben von der automatischen Auswahl
+ausgenommen. Erhalte vorhandene native Werte und manuelle Entscheidungen.
+Auch die bewusste Rückkehr zum leeren Platzhalter zählt. Dieser Zustand
+gehört zur laufenden Formularinstanz und muss einen Austausch des Feldes
+überstehen. [HTML-Auswahlfelder](https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element).
+
+Pro betroffenem Projektformular im echten Browser prüfen:
+
+- Bei beiden Ereignissen Feldidentität, Sichtbarkeit und Bedienbarkeit
+  aufzeichnen. Ein verborgenes oder deaktiviertes Feld bleibt unverändert.
+  Sobald das Feld tatsächlich bedienbar ist, muss der eindeutige Wert
+  erscheinen. Ein gleich aufgebautes fremdes Formular bleibt unabhängig.
+- Einen Feldersatz, geänderte Beschriftungen sowie fehlende, doppelte und
+  deaktivierte Optionen abdecken. Manuell eine andere Option wählen, wieder
+  leeren und das Feld erneut rendern lassen. Prüfen, dass der Platzhalter
+  ausgewählt bleibt.
+- Einen Fehler und seine Korrektur im tatsächlich eingesetzten
+  Übermittlungsweg auslösen. Die gesendeten Formulardaten und den
+  gespeicherten Testeintrag gegen die sichtbare Auswahl prüfen. Den
+  vorgesehenen Kontaktweg mit deaktiviertem JavaScript aufrufen.
+
+In der lokalen Stichprobe mit WordPress 7.1.4 und Gravity Forms 3.3.0
+war das Auswahlfeld in Chromium 156 und Firefox 157 bei beiden Ereignissen
+bereits im DOM und noch unsichtbar. Im nächsten Frame war es bedienbar.
+Bei einem späteren Neuaufbau muss das Projekt die aktuellen Regeln und
+Optionen erneut prüfen. Skyes Quelltests sichern den unveränderten nativen
+Initialisierer und das native Optionsmarkup ab.
+
 ### Währung und Preise
 
 Nach einer Gravity-Forms-Neuinstallation die erwartete Website-Währung mit

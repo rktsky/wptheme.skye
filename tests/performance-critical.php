@@ -143,9 +143,19 @@ $body = 'window.syntheticNativeInitializer = current_page;';
 $wrapped = $critical->form_script( $body, 3, 1 );
 perf_check( $wrapped !== $body && substr_count( $wrapped, $body ) === 1 && ! str_contains( $wrapped, '/*__SKYE_NATIVE_FORM_SCRIPT__*/' ), 'A known native form body is embedded exactly once in the tested readiness gate.' );
 perf_check( $critical->form_script( $body, 99, 1 ) === $body, 'Unobserved form IDs retain the original native initializer.' );
-$unsupported = array( 'id' => 4, 'fields' => array( new GF_Field_Text() ), 'enableAnimation' => true );
-$critical->observe_form( $unsupported, false );
+$conditional_field = new GF_Field_Text();
+$conditional_field->conditionalLogic = array(
+	'actionType' => 'show',
+	'logicType'  => 'all',
+	'rules'      => array( array( 'fieldId' => '1', 'operator' => 'is', 'value' => 'project' ) ),
+);
+perf_check( ! CriticalStyles::supported_form( array( 'id' => 4, 'fields' => array( $conditional_field ) ) ), 'A native field with conditional visibility keeps its own initialization.' );
+$select_form = array( 'id' => 4, 'fields' => array( new GF_Field_Select() ) );
+perf_check( ! CriticalStyles::supported_form( $select_form ), 'A native select with contextual choices retains ordinary delivery.' );
+$critical->observe_form( $select_form, false );
+perf_check( $critical->form_script( $body, 4, 1 ) === $body, 'The native select initializer is passed through verbatim.' );
 perf_check( $critical->form_script( $body, 3, 1 ) === $body, 'A later richer form revokes the unprinted request opt-in.' );
+perf_check( ! CriticalStyles::supported_form( array( 'id' => 4, 'fields' => array( new GF_Field_Text() ), 'enableAnimation' => true ) ), 'Native animation keeps its own initialization.' );
 perf_detach( $critical );
 
 $originals = perf_critical_graph();
@@ -305,4 +315,16 @@ class GF_Field_Text {
 	public $size = 'large';
 	/** @var int|null Native character limit, when configured. */
 	public $maxLength = null;
+	/** @var array|null Native field-level visibility rules, when configured. */
+	public $conditionalLogic = null;
+}
+
+/** Represent a native select to exercise the delivery boundary independently of conditional rules. @since 3.0.0 */
+class GF_Field_Select {
+	/** @var int Native field identity used for scoped hooks. */
+	public $id = 9;
+	/** @var string Native choice field type. */
+	public $type = 'select';
+	/** @var string Native configured field width. */
+	public $size = 'large';
 }
