@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 3.6.1
 
 - Im aktiven Seitenbaukasten aktualisiert Skye die Yoast-Analyse auch dann, wenn Du ein Bild in einem ACF-Bildfeld oder einer Galerie auswählst oder entfernst und danach nichts mehr eintippst.
 
