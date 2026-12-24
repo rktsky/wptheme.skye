@@ -18,6 +18,14 @@ foreach ( explode( '/', $path ) as $part ) {
 	}
 }
 $file = realpath( $root . $path );
+// Only the isolated editor fixture serves cacheable, versioned Yoast bundles.
+if ( isset( $_GET['ver'] ) && preg_match( '~^/wp-content/plugins/wordpress-seo/js/dist/[a-z0-9.-]+\.js$~D', $path ) &&
+	$file === $root . $path && is_file( $file ) ) {
+	header( 'Content-Type: application/javascript' );
+	header( 'Cache-Control: private, max-age=300' );
+	readfile( $file );
+	return true;
+}
 if ( $file && is_file( $file ) ) {
 	return false;
 }

@@ -203,8 +203,9 @@ originalem ACF prüft es zusätzlich lokale Felddefinitionen, die Quellenkopplun
 und den nativen Scriptgraphen; eine ausdrücklich benannte Metadatengegenstelle
 liefert den gewählten Mode ohne CMS-Schreibzugriff. Wenn das Original Yoast
 geladen ist, wird auch seine echte Bildsuche geprüft.
-Die genaue Provider-/Browserabnahme und ausgeführten Laufzeiten gehören in
-den jeweiligen [Prüfnachweis](project-learnings-3.5.0.md).
+Die [ursprüngliche Abnahme](project-learnings-3.5.0.md) beschreibt Skye 3.5.0.
+Die [Editorprüfungen](testing.md#editorcache-und-yoast) dokumentieren die
+zusätzlichen Tests auf Basis von 3.6.1.
 
 Im Kundenprojekt die asynchrone native Analyse abschliessen lassen, speichern,
 neu laden und beide Register mit ihren einzelnen Meldungen prüfen. Gesamtampeln
@@ -212,6 +213,126 @@ ersetzen keine Prüfung offener roter/oranger Hinweise. Scores werden nie
 zugewiesen oder kopiert. Canonicals, Social-Bilder, JSON-LD und echte ungecachte
 Frontendabfragen separat kontrollieren; die Editoranzeige beweist diese
 Produktionsverträge nicht.
+
+### Editor mit und ohne HTTP-Cache
+
+Für den normalen Redaktionsablauf alle Tabs mit `newPage()` desselben
+[Prüflaufs](../tools/testing/editor-network.cjs) öffnen. Ein neuer Lauf
+beginnt mit einem eigenen Chromium-Kontext. Für den Belastungstest
+`{cache: false}` übergeben. So bleiben die Sperren für externe Abrufe
+gleich und nur die Nutzung des Browsercaches ändert sich.
+
+```js
+const {createEditorRun} = require('./tools/testing/editor-network.cjs');
+const editor = await createEditorRun(browser, origin);
+try {
+	for (const url of editUrls) {
+		const tab = await editor.newPage();
+		await tab.page.goto(url);
+		await tab.waitForAnalysis();
+		tab.assertHealthy();
+		await tab.page.close();
+	}
+} finally {
+	await editor.close();
+}
+```
+
+Das Beispiel setzt einen laufenden Chromium-Browser voraus. Für geschützte
+Seiten zuerst über einen eigenen Tab desselben Laufs anmelden. Die
+[Prüfung mit Yoast](../tests/browser-yoast-native.cjs) zeigt den vollständigen
+Ablauf in der [lokalen Installation](testing-setup.md#wordpress-mit-yoast-seo).
+Sie verwendet zwei Seiten ohne ACF. Projektspezifische Adapter nur dort
+prüfen, wo das Theme sie tatsächlich registriert.
+
+Im normalen Lauf weder `page.route()` noch `context.route()` registrieren.
+[Playwright-Routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route)
+schaltet den HTTP-Cache bereits beim Einrichten der Route aus. Die [CDP-Regeln](https://chromedevtools.github.io/devtools-protocol/tot/Network/#method-setBlockedURLs)
+lassen in jedem vorbereiteten Tab die eigene Kombination aus Protokoll,
+Host und Port zu. Weitere HTTP-Ziele sind gesperrt. Die Regeln gelten
+nur für diese Tabs. Pop-ups und separat erstellte Seiten brauchen eine
+eigene Prüfung. Der Lauf erlaubt HTTPS sowie HTTP auf `127.0.0.1` und
+blockiert Service Worker.
+
+Wenn die Analyse ausbleibt, den ersten fehlgeschlagenen Abruf
+eines Dokuments, Skripts oder Stylesheets prüfen. Ein
+[HTTP-Fehler und ein Transportabbruch](https://playwright.dev/docs/api/class-request)
+lösen unterschiedliche Ereignisse aus. Ein fehlendes Skript kann weitere
+JavaScript-Fehler verursachen. Die Diagnose behält die Reihenfolge bei
+und lässt URL-Parameter und Fehlermeldungen mit möglichen Feldwerten weg.
+Den Editor bei Fehlern offen lassen, solange ungespeicherte Eingaben zu
+sichern sind. Der Helfer lädt die Seite nie automatisch neu.
+
+Yoast 28.8 löst nach der Analyse in `js/dist/post-edit.js` die Aktion
+`yoast.analysis.refresh` aus. `waitForAnalysis()` liest deren Zähler mit
+[wp.hooks.didAction()](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-hooks/).
+Ein gespeicherter Wert im Feld `yoast_wpseo_content_score` kann von einem
+früheren Besuch stammen. Für eine Änderung den aktuellen Zähler unmittelbar
+vor der Eingabe erfassen und mit `waitForAnalysis({after: vorher})` auf
+einen weiteren Durchlauf warten. Danach das konkrete Ergebnis kontrollieren.
+Auch eine andere ausstehende Änderung kann den Zähler erhöhen.
+
+### Sprachangaben in Open Graph
+
+WordPress kann für die Seite `de_CH` melden, während Yoast 28.8 nach dem
+Filter `wpseo_locale` für Open Graph auf `de_DE` zurückfällt. HTML und
+Schema behalten `de-CH`. Entscheidend ist der einzelne Wert von
+`og:locale` im ausgelieferten Seitenkopf.
+
+Nur wenn ein Projekt das regionale Gebiet ausdrücklich benötigt, den
+[finalen Presenter](https://developer.yoast.com/customization/apis/metadata-api/)
+über `wpseo_og_locale` anpassen. Der [Regressionstest](../tests/yoast-locale-native.php)
+zeigt die Einschränkung auf genau ein Gebiet und den beobachteten Ersatzwert.
+Vorhandene Sprachfilter behalten Vorrang. Skye registriert keinen globalen
+Sprachfilter. Beim Wechsel der Yoast-Version den Generator
+`src/generators/open-graph-locale-generator.php` und den Presenter
+`src/presenters/open-graph/locale-presenter.php` erneut prüfen.
+
+Für jede betroffene Sprache die Seite als Gast aufrufen. Das HTML-Attribut
+`lang`, die Sprachangaben im Schema und den Open-Graph-Wert mit den
+[REST-Antworten](https://developer.yoast.com/customization/apis/rest-api/)
+vergleichen. Der Test prüft `yoast_head` und `yoast_head_json` der Seite
+sowie `html` und `json` von `/yoast/v1/get_head`. Jede Sprache läuft in
+einem eigenen PHP-Prozess, damit Yoast keine bereits berechnete Ausgabe
+derselben Seite wiederverwendet.
+
+### Social-Bilder nach einem Formatwechsel
+
+Ein gültiger Anhang kann das richtige Bild für `og:image` und `twitter:image`
+liefern, obwohl im Classic Editor noch die Adresse einer gelöschten Datei
+steht. Vor einer Korrektur beide gespeicherten URLs und IDs mit der
+Mediathek und den öffentlich ausgegebenen Bildern vergleichen.
+
+Die [lesende CLI-Prüfung](../tools/testing/yoast-social-images.php)
+untersucht genau einen Beitrag. Im Quellcheckout den Pfad zur Installation,
+den Benutzer mit Bearbeitungsrecht und die Beitrags-ID einsetzen.
+Das Werkzeug gehört zu den Testdateien und ist im Theme-Export nicht enthalten.
+
+```sh
+SKYE_IMAGE_CHECK="$PWD/tools/testing/yoast-social-images.php" \
+  wp --path=/pfad/zu/wordpress --user=redaktion eval '
+    require getenv("SKYE_IMAGE_CHECK");
+    echo wp_json_encode( skye_check_yoast_social_images( 123 ) ), PHP_EOL;
+  '
+```
+
+| Status je Kanal | Bedeutung |
+| --- | --- |
+| `unset` | Es ist kein eigenes Bild hinterlegt. Die automatische Bildwahl separat prüfen. |
+| `current` | URL und lokale Datei stimmen mit Anhang, Bildtyp und Abmessungen überein. |
+| `missing-format` | Im selben Verzeichnis fehlt das frühere Format mit identischem Dateistamm. |
+| `attachment-unavailable` | Die lokale Bilddatei lässt sich nicht verlässlich lesen oder der Dateityp weicht ab. |
+| `dimension-mismatch` | Die Bildgrösse weicht von den gespeicherten Abmessungen ab. |
+| `review` | Die Zuordnung ist offen, etwa bei externen URLs, Parametern, eigenem Zuschnitt oder einem vorhandenen zweiten Format. |
+
+Der Vergleich liest die Dateien im [lokalen Upload-Verzeichnis](https://developer.wordpress.org/reference/functions/wp_get_upload_dir/)
+und die [Metadaten des Anhangs](https://developer.wordpress.org/reference/functions/wp_get_attachment_metadata/).
+Er ruft keine Bild-URL auf und schreibt keine Daten. Auch bei
+`missing-format` das Motiv anhand der gesicherten alten Datei prüfen.
+Bewusste Auswahlen erhalten. Eine bestätigte Korrektur über die Bildauswahl
+in Yoast speichern, den Editor neu öffnen und die öffentliche Ausgabe prüfen.
+Der [Test](../tests/yoast-social-images.php) vergleicht die gespeicherten
+Felder zusätzlich mit der [Yoast Surfaces API](https://developer.yoast.com/customization/apis/surfaces-api/).
 
 ### Bildwahl ohne weitere Eingabe
 

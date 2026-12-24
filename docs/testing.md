@@ -1,5 +1,106 @@
 # Tatsächlicher Prüfnachweis
 
+## Editorcache und Yoast
+
+Am 24.12.2026 lief die [Editorprüfung](yoast-analysis.md#editor-mit-und-ohne-http-cache)
+auf Basis von Skye 3.6.1 (`30bb3b4`). Das Theme liefert dieselben Skripte und
+Styles aus. Die Änderungen betreffen die Testumgebung und die Abnahme.
+
+### Abrufe im Browser
+
+Der [Test mit zwei lokalen HTTP-Ursprüngen](../tests/browser-editor.cjs)
+zählt die Abrufe des gebauten Skye-Analyseskripts am Server. Er lädt
+jQuery und `wp.hooks` aus WordPress und ersetzt Yoast durch eine Testfunktion,
+die bei einem manuellen Aufruf von `collectData()` einen Fehler auslöst.
+
+| Aufruf | Mit Cache | Ohne Cache |
+| --- | ---: | ---: |
+| Erster Tab | 1 | 1 |
+| Zweiter Tab, gleiche Version | 0 | 1 |
+| Geänderte Versionsnummer | 1 | 1 |
+| Zwei parallele Tabs mit der ersten Version | 0 | 2 |
+| Fremder Ursprung, direkt und über Weiterleitung | 0 | 0 |
+
+Ein HTTP 404 für Skript und Stylesheet, ein Verbindungsabbruch vor den
+HTTP-Headern und der nachfolgende JavaScript-Fehler blieben unterscheidbar.
+Ein weiterer 404 beendete die bereits wartende Prüfung. Mit gespeichertem
+Score, aber ohne abgeschlossene Analyse lief die Wartezeit ab. Der lokale Server
+schloss dafür die Verbindung vor der Antwort. Ein HTTP/2-GOAWAY wurde
+nicht erzeugt.
+
+Der Ablauf bestand dreimal unter Linux mit Chromium 156.0.8078.80 und
+zusätzlich auf macOS mit Chrome 159.0.8154.113 und Chromium 156.0.8078.4.
+Die vorhandenen Tests `browser.cjs` und `browser-critical.cjs` bestanden
+unter Linux auch in Firefox 157.0 und WebKit 27.2. Die CDP-Prüfung selbst
+läuft ausschliesslich in Chromium-basierten Browsern.
+
+### Originalplugins
+
+In einer [frischen Installation](testing-setup.md#wordpress-mit-yoast-seo)
+mit WordPress 7.1.4, PHP 8.3.37 und SQLite Database Integration 3.1.3
+leitete Yoast SEO 28.8 den ersten Admin-Aufruf auf seine Willkommensseite
+um. Der [Browsertest](../tests/browser-yoast-native.cjs) öffnet deshalb
+zuerst das Dashboard. Er prüft anschliessend die Beitrags-ID und wartet
+pro Seite auf Yoasts eigene Analyse. Unter Linux mit Playwright 1.64.1
+und Chromium wurden beide Seiten mit und ohne Cache analysiert.
+`post-edit.js` kam nur beim zweiten Aufruf im normalen Lauf aus dem
+Cache. Wiederholung und Neuinstallation bestanden ohne PHP-Diagnosen.
+Alle 1’949 installierten Yoast-Dateien stimmten mit dem Originalarchiv
+überein.
+
+In einer separaten lokalen Installation mit Classic Editor 1.7.0,
+ACF PRO 6.8.12, ACF Content Analysis for Yoast SEO 3.2 und Yoast SEO 28.8
+setzte der Testserver für versionierte Core- und Plugin-Skripte eine
+Cache-Dauer von zehn Minuten. Chrome 159 bezog im zweiten Tab alle
+149 gemessenen Skripte aus dem Cache. Im Belastungstest übertrug er
+alle erneut. Die Zahl gilt für diese Installation. In beiden Läufen
+lösten Bildwahl und Galerie ohne weitere Eingabe den Abruf der Anhangsdaten
+aus. Bild-URL und Alt-Text erschienen und verschwanden nach dem Entfernen.
+Die CI benötigt keine ACF-Lizenz.
+
+### Sprache und Social-Bilder
+
+Bei `de_CH` fiel Yoast 28.8 auf `de_DE` zurück. Die beispielhafte Korrektur
+am finalen Presenter lieferte `de_CH`. Bei einer expliziten
+Vorgabe über `wpseo_locale` oder `wpseo_og_locale` blieb `de_DE` erhalten.
+Auch der native Ersatzwert für `de_AT` und die englische Variante `en_GB`
+blieben unverändert. Pro Fall stimmten der Seitenkopf, die
+[internen REST-Aufrufe](https://developer.wordpress.org/reference/functions/rest_do_request/)
+und die erwartete Schemasprache überein. Der Test liest die Tags
+über den [HTML Tag Processor](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/).
+
+Im Classic Editor verwiesen beide Bildfelder noch auf eine fehlende
+JPG-Datei. Der öffentliche Seitenkopf lieferte über die gespeicherte ID
+bereits das WebP mit 800 × 450 Pixeln. Die
+[CLI-Prüfung](yoast-analysis.md#social-bilder-nach-einem-formatwechsel)
+meldete zweimal `missing-format`. WP-CLI 2.12.0 meldete auf einer Seite
+ohne eigene Auswahl zweimal `unset`. Die automatisierte Regression
+vergleicht zwei Formate desselben Motivs. Sie prüft auch andere Zuschnitte,
+externe URLs, abweichende Abmessungen, eine fehlende Originaldatei und
+den Zugriff ohne Bearbeitungsrecht.
+
+Massgeblich sind Yoasts `inc/class-wpseo-meta.php` und
+`src/builders/indexable-social-image-trait.php`. Die Bild-ID muss wie im
+[gespeicherten Feld](https://developer.wordpress.org/reference/functions/get_post_meta/)
+als Zeichenkette vorliegen. Die Prüfung gleicht die
+[Anhangs-URL](https://developer.wordpress.org/reference/functions/wp_get_attachment_url/)
+mit der [lokalen Datei](https://developer.wordpress.org/reference/functions/get_attached_file/)
+und den [Abmessungen](https://developer.wordpress.org/reference/functions/wp_getimagesize/) ab.
+
+### Prüfkonfiguration
+
+Mit Node 14.21.3 liefen Build und Watch. Unter Node 24.24.0 bestanden
+58 Tests. Auf WordPress 6.8.12 und 7.1.4 liefen mit PHP 8.3.37 je 25
+Testprozesse ohne Yoast. Mit `--require-yoast` scheiterte der Aufruf
+ohne Plugin wie vorgesehen. Mit dem Originalplugin bestanden auch die
+sieben Auswahlfälle der dynamischen Übersicht.
+
+Die Architekturprüfung meldete bei 128 Dateien keinen Befund. Der
+Formatter schlug bei 127 PHP-Dateien keine Änderungen vor. Die Regeln
+und Ausschlüsse blieben unverändert. Die neuen Testdateien enthalten
+keine zusätzlichen Unterdrückungen. Der Build exportiert weder die
+Prüfwerkzeuge noch die Testplugins.
+
 ## Yoast nach der Bildwahl im Seitenbaukasten
 
 Am 24.12.2026 blieb auf dem Stand `43800c2` der Abruf der Anhangsdaten

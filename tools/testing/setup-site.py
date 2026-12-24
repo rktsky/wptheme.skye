@@ -34,6 +34,11 @@ CLASSIC = {
     "url": "https://downloads.wordpress.org/plugin/classic-editor.1.7.0.zip",
     "sha256": "7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77",
 }
+YOAST = {
+    "version": "28.8",
+    "url": "https://downloads.wordpress.org/plugin/wordpress-seo.28.8.zip",
+    "sha256": "27cc01cb149db7186ef750552a5cc2ae5028933473886e419918af273b075105",
+}
 BASE_URL = "http://127.0.0.1:8973"
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
 MAX_EXTRACTED_BYTES = 512 * 1024 * 1024
@@ -205,6 +210,7 @@ def main() -> None:
     parser.add_argument("--wordpress-version", choices=tuple(WORDPRESS), default="7.1.4")
     parser.add_argument("--php-binary", default=os.environ.get("SKYE_PHP_BINARY", "php"))
     parser.add_argument("--classic-editor", action="store_true", help="Install original Classic Editor 1.7.0, leaving it inactive for the first test phase.")
+    parser.add_argument("--yoast", action="store_true", help="Prepare a separate WordPress 7.1.4 fixture with Yoast SEO 28.8 active.")
     parser.add_argument("--fixture-output", type=Path, default=runtime / "site-fixture.json")
     args = parser.parse_args()
     if not (repository / ".git").is_dir() or (repository / ".git").is_symlink():
@@ -229,6 +235,12 @@ def main() -> None:
                 raise RuntimeError("Existing fixture ownership/version does not match; choose a fresh runtime root.")
         elif any(root.iterdir()):
             raise RuntimeError("Existing directory is not an owned Skye fixture; nothing was replaced.")
+    if args.yoast and args.wordpress_version != "7.1.4":
+        raise RuntimeError("Yoast SEO 28.8 requires WordPress 7.0 or later.")
+    if marker.exists() and args.yoast != bool(state.get("yoast")):
+        raise RuntimeError("Use a separate fixture root for checks with and without Yoast SEO.")
+    if args.yoast:
+        state["yoast"] = True
     if output.exists():
         previous = json.loads(output.read_text())
         if not isinstance(previous, dict) or previous.get("site_root") != str(root / "wordpress"):
@@ -257,6 +269,8 @@ def main() -> None:
     sources = {"wordpress": core, "sqlite": SQLITE}
     if args.classic_editor or state.get("classic_editor"):
         sources["classic_editor"] = CLASSIC
+    if args.yoast:
+        sources["yoast"] = YOAST
     archives = {
         name: original_archive(cache, package["url"].rsplit("/", 1)[-1], package["url"], package["sha256"])
         for name, package in sources.items()
@@ -284,12 +298,14 @@ def main() -> None:
         raise RuntimeError("Existing database drop-in is foreign/modified; nothing was overwritten.")
     if not dropin.exists():
         dropin.write_bytes(original_dropin)
-    if "classic_editor" in sources:
-        plugin = content / "plugins" / "classic-editor"
+    for key, slug in (("classic_editor", "classic-editor"), ("yoast", "wordpress-seo")):
+        if key not in sources:
+            continue
+        plugin = content / "plugins" / slug
         beneath(plugin, root)
         if not plugin.exists():
-            unpack_original(archives["classic_editor"], root, "classic-editor", plugin)
-        state["classic_editor"] = True
+            unpack_original(archives[key], root, slug, plugin)
+        state[key] = True
     theme = content / "themes" / "skye"
     if theme.is_symlink():
         if theme.resolve() != repository:
@@ -369,6 +385,17 @@ if ( ! $menu ) {
 set_theme_mod( 'nav_menu_locations', array( 'primary_navigation' => $menu->term_id ) );
 echo "Owned fixture activated.\\n";
 """
+    if args.yoast:
+        activation += """
+$result = activate_plugin( 'wordpress-seo/wp-seo.php' );
+if ( is_wp_error( $result ) || ! defined( 'WPSEO_VERSION' ) || WPSEO_VERSION !== '28.8' ) {
+	throw new RuntimeException( 'Cannot activate the pinned Yoast SEO fixture.' );
+}
+// The offline editor fixture has no update service. Keep Core from polling it during this run.
+foreach ( array( 'update_core', 'update_plugins', 'update_themes' ) as $check ) {
+	set_site_transient( $check, (object) array( 'last_checked' => time(), 'version_checked' => wp_get_wp_version() ), HOUR_IN_SECONDS );
+}
+"""
     helper = root / "activate-fixture.php"
     private_php(helper, activation, root)
     log = root / "debug.log"
@@ -388,7 +415,7 @@ echo "Owned fixture activated.\\n";
     state["stage"] = "ready"
     state["fixture_output"] = str(output)
     write_json(marker, state)
-    print(json.dumps({"status": "ready", "wordpress": args.wordpress_version, "php": php["version"], "site_root": str(site), "fixture_output": str(output), "classic_editor": "installed inactive" if "classic_editor" in sources else "not installed", "server_started": False}, indent=2))
+    print(json.dumps({"status": "ready", "wordpress": args.wordpress_version, "php": php["version"], "site_root": str(site), "fixture_output": str(output), "classic_editor": "installed inactive" if "classic_editor" in sources else "not installed", "yoast": YOAST["version"] if args.yoast else "not installed", "server_started": False}, indent=2))
 
 
 if __name__ == "__main__":

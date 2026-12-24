@@ -55,6 +55,8 @@ $cases = array(
 	array( 'path-identity-fastpath.php' ),
 	array( 'yoast-analysis-native.php' ),
 	array( 'yoast-overview-native.php' ),
+	array( 'yoast-social-images.php' ),
+	array( 'yoast-locale-native.php' ),
 	array( 'content-sources-native.php' ),
 	array( 'source-public-context-native.php' ),
 );

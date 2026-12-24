@@ -228,9 +228,33 @@ jobs:
           }
           if (!ready) throw new Error('The isolated PHP site did not become ready.');
           JS
+          if [ "$SKYE_BROWSER" = chromium ]; then
+            node tests/browser-editor.cjs
+          fi
           node tests/browser.cjs
           node tests/browser-branding.cjs
           node tests/browser-critical.cjs
+      - name: Check Yoast SEO in the Classic Editor, page head and REST API
+        if: matrix.browser == 'chromium'
+        env:
+          SKYE_SITE_ROOT: ${{ github.workspace }}/.git/runtime/yoast/wordpress
+        run: |
+          python3 tools/testing/setup-site.py --yoast --root .git/runtime/yoast --fixture-output .git/runtime/yoast.json
+          php tests/yoast-locale-native.php --require-yoast
+          php tests/yoast-social-images.php --require-yoast
+          php tests/yoast-overview-native.php --require-yoast
+          php -S 127.0.0.1:8973 -t "$SKYE_SITE_ROOT" tests/server.php > .git/runtime/yoast-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          export SKYE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/skye-playwright/node_modules/playwright"
+          curl --silent --show-error --fail --retry 5 --retry-delay 1 --retry-connrefused --max-time 5 \
+            --output /dev/null http://127.0.0.1:8973/wp-login.php
+          kill -0 "$server_pid"
+          node tests/browser-yoast-native.cjs
+          if [ -s .git/runtime/yoast/debug.log ]; then
+            echo "::error title=Yoast fixture::PHP wrote diagnostics during the isolated Yoast checks. Inspect the local fixture debug.log."
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

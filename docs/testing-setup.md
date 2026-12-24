@@ -37,6 +37,56 @@ Anschliessend kann ein eigener Terminalprozess den ausdrücklich lokalen Server 
 
 Die Testkonfiguration verwendet fest `http://127.0.0.1:8973`. Der Serverrouter und die Browserprogramme bleiben eigene Prüfwerkzeuge. Eine abgeschlossene Einrichtung allein belegt keinen Browser-/Geräte- oder MySQL-/MariaDB-Lauf.
 
+## WordPress mit Yoast SEO
+
+Für die [Editor- und Metadatenprüfungen](yoast-analysis.md#editor-mit-und-ohne-http-cache)
+eine separate Installation mit WordPress 7.1.4 verwenden. `--yoast`
+installiert und [aktiviert](https://developer.wordpress.org/reference/functions/activate_plugin/)
+das unveränderte Yoast SEO 28.8. Das Plugin
+setzt WordPress ab 7.0 voraus. Das Setup lehnt die Kombination mit 6.8.12
+und einen Wechsel des Pluginprofils im selben Verzeichnis ab. Ein erneuter
+Aufruf mit demselben Profil ist möglich. Skye aktiviert den Classic Editor
+auch ohne das zusätzliche Classic-Editor-Plugin.
+
+Nach dem Build im Quellcheckout mit echtem `.git/`-Verzeichnis ausführen.
+Die Browserbefehle verwenden Node 24 mit der separaten Playwright-Installation
+1.64.1 und dem dazugehörigen Chromium. `SKYE_PLAYWRIGHT_MODULE` zeigt auf
+deren Verzeichnis `node_modules/playwright`. Port 8973 muss für die Dauer
+des Tests frei sein.
+
+```sh
+export SKYE_SITE_ROOT="$PWD/.git/runtime/yoast/wordpress"
+python3 tools/testing/setup-site.py --yoast --root .git/runtime/yoast \
+  --fixture-output .git/runtime/yoast.json
+php tests/yoast-locale-native.php --require-yoast
+php tests/yoast-social-images.php --require-yoast
+php tests/yoast-overview-native.php --require-yoast
+"$SKYE_TEST_NODE" tests/browser-editor.cjs
+(
+  php -S 127.0.0.1:8973 -t "$SKYE_SITE_ROOT" tests/server.php >.git/runtime/yoast-server.log 2>&1 &
+  server_pid=$!
+  trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+  curl --silent --show-error --fail --retry 5 --retry-delay 1 --retry-connrefused \
+    --max-time 5 --output /dev/null http://127.0.0.1:8973/wp-login.php || exit 1
+  kill -0 "$server_pid" || exit 1
+  "$SKYE_TEST_NODE" tests/browser-yoast-native.cjs
+)
+```
+
+`--require-yoast` lässt ein fehlendes Plugin als Fehler auffallen.
+Ohne das Plugin prüft der reguläre PHP-Lauf die WordPress-Ausgabe und
+das Ausbleiben zusätzlicher Yoast-Felder. Die CI prüft die Originalversion
+zusätzlich im Chromium-Job. Das lokale Serverprotokoll kann Anfragen mit
+Parametern enthalten und bleibt ausserhalb der hochgeladenen Artefakte.
+
+In der isolierten Yoast-Installation setzt das Setup die
+[Update-Transients](https://developer.wordpress.org/reference/functions/set_site_transient/)
+für eine Stunde. Sonst fragt WordPress schon beim ersten Admin-Aufruf die
+gesperrten externen Update-Dienste ab. Die HTTP- und Mailsperren bleiben
+aktiv. Die CI bricht bei neuen PHP-Meldungen in der frischen Installation ab.
+Der Testserver erlaubt das Zwischenspeichern versionierter Yoast-Skripte
+für fünf Minuten. Die Cache-Regel gilt ausschliesslich im lokalen Testserver.
+
 ## Eigentum, Daten und Wiederholung
 
 Alle Setup-Pfade müssen unter diesem Checkout in `.git/runtime/` liegen. Bestehende Fremdverzeichnisse, symbolisch umgeleitete Kontrollpfade, fremde/geänderte WordPress-Konfigurationen und konkurrierende Datenbank-Drop-ins werden abgewiesen. Das Werkzeug löscht keine vorhandene Website und überschreibt keine Originalpakete. Eine Versionsänderung oder eine Änderung generierter Hilfsdateien benötigt einen neuen leeren Testpfad. Ein eigener Marker und der Konfigurationshash erkennen Wiederholungen derselben Einrichtung.
@@ -70,13 +120,14 @@ angemeldeten WordPress-Backend.
 
 ## Geprüfte Quellen und Nachweise
 
-Die Prüfsummen wurden am 03.11.2026 für die über HTTPS bezogenen Originalarchive festgehalten:
+Die Prüfsummen der Originalarchive stammen vom 03.11.2026. Am 24.12.2026 kam das [Yoast-Originalarchiv](https://downloads.wordpress.org/plugin/wordpress-seo.28.8.zip) hinzu. Die GPLv3-Lizenz steht im Plugin. Das Archiv dient nur der lokalen Prüfung und der CI.
 
 | Paket | Version | SHA-256 |
 | --- | --- | --- |
 | WordPress | 7.1.4 | `881e53a4681ff2cd911651b11cccdede5ae477ddf0765af5d6a1a8b219a1d835` |
 | WordPress | 6.8.12 | `4bdd6bef38ac46f80acc0d3bf686d96708b5a44dab6bb66a0c97d3c3d740371e` |
 | SQLite Database Integration | 3.1.3 | `f6ce35e8419d0b9326221a907627d905e25c2a5ba2afc86492811f14c851efe0` |
+| Yoast SEO | 28.8 | `27cc01cb149db7186ef750552a5cc2ae5028933473886e419918af273b075105` |
 | Classic Editor | 1.7.0 | `7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77` |
 
 Lokale Prüfung mit PHP 8.3.36 auf macOS: frische Einrichtung beider WordPress-Versionen, Wiederholung, native Themeprüfung ohne aktives Classic-Plugin sowie nach dessen originaler Aktivierung mit konkurrierenden Präferenzen. Die Einrichtung setzt dessen Ausgangszustand bei Wiederholung korrekt zurück. Über beide Installationen wurden 7.106 Originaldateien aus Core und beiden Plugins bytegleich zu ihren Archiven verglichen; die Datenbank-Drop-ins entsprechen ihren jeweiligen Originalvorlagen. Unsichere Root-Pfade und vorhandene Fremdverzeichnisse wurden abgewiesen, ihre Inhalte erhalten. Dies ist kein Nachweis einer bereits gelaufenen CI oder echter Mobilgeräte.
