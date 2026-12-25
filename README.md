@@ -12,7 +12,7 @@ Choose a [published release](https://github.com/rktsky/wptheme.skye/releases) an
 
 ```sh
 composer install --working-dir=tools/coding-standards --no-scripts --no-interaction
-php tools/start-project.php v3.6.1 "$(dirname "$PWD")/wptheme.river" river.example.test 0.1.0
+php tools/start-project.php v3.6.2 "$(dirname "$PWD")/wptheme.river" river.example.test 0.1.0
 ```
 
 The new project keeps the tagged history and its build sources. Review the uncommitted changes and add `docs/project.md` to the first project commit. The starter leaves the new repository without a push remote. Run the build in the project directory. For an existing site, [review upstream changes](docs/project-start.md#skye-später-aktualisieren) in its own fork.

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.6.2
+
+- Die Editorprüfung vergleicht zwei Seiten mit und ohne HTTP-Cache. Sie wartet auf Yoasts eigene Analyse und meldet fehlgeschlagene Abrufe und JavaScript-Fehler getrennt.
+- Die CI prüft mit Yoast SEO 28.8 die Sprachangaben im Seitenkopf und in den REST-Antworten. Die Sprache der Website bleibt unverändert.
+- Mit WP-CLI kannst Du die gespeicherten Social-Bildadressen nach einem Formatwechsel prüfen. Das Werkzeug im Quellrepository liest die Bildauswahl für Open Graph und Twitter getrennt und ändert keine Daten.
+
 ## 3.6.1
 
 - Im aktiven Seitenbaukasten aktualisiert Skye die Yoast-Analyse auch dann, wenn Du ein Bild in einem ACF-Bildfeld oder einer Galerie auswählst oder entfernst und danach nichts mehr eintippst.
