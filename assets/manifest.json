@@ -17,12 +17,12 @@
     "content-sources-yoast.js": "scripts/content-sources-yoast.js"
   },
   "branding": {
-    "source": "backend.css",
+    "source": "main.css",
     "colors": {
-      "primary": "--skye-source-primary",
-      "secondary": "--skye-source-secondary",
-      "background": "--skye-source-background",
-      "text": "--skye-source-text"
+      "primary": "--skye-accent",
+      "secondary": "--skye-secondary",
+      "background": "--skye-background",
+      "text": "--skye-text"
     }
   },
   "performance": {

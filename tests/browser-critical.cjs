@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const checkPageColors = require('./browser-palette.cjs');
 const {annotateGitHubError} = require('../tools/testing/github-errors.cjs');
 const playwright = require(process.env.SKYE_PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname, '..');
@@ -130,10 +131,13 @@ async function run() {
 					const positions = await page.locator('.navbar-nav > li').evaluateAll(items => items.map(item => item.getBoundingClientRect().y));
 					assert.ok(positions.every(y => Math.abs(y - positions[0]) < 1), 'Visible desktop siblings occupy one horizontal row, not merely a flex container.');
 				}
+				await checkPageColors(page, width);
 				await capturePendingSystemFontViewport(page, path.join(output, 'pending-' + width + '.png'));
 				release();
 				await page.evaluate(() => window.skyeCriticalStyles.ready);
 				await page.waitForLoadState('networkidle');
+				await checkPageColors(page, width);
+				result.checks += 2;
 				const after = await page.locator('h1').boundingBox();
 				for (const key of ['x','y','width','height']) assert.ok(Math.abs(before[key] - after[key]) < 1, 'Critical/full heading geometry stays stable: ' + key);
 				assert.equal(await page.locator('h1').evaluate(node => getComputedStyle(node).fontSize), before.font, 'Typography stays stable.');

@@ -221,7 +221,9 @@ test('clean locked assets, failed source and source-watch recovery preserve immu
 		const manifest = await build(fixture);
 		assert.deepEqual(manifest._performance.fonts, initialConfig.performance.fonts, 'Local declarations add no implicit preload.');
 		assert.equal(manifest._performance.version, 1);
-		assert.deepEqual(manifest._branding, {version:1,colors:{primary:'#3b9280',secondary:'#bc974e',background:'#ffffff',text:'#24231d'}});
+		assert.equal(manifest._branding.version, 1);
+		assert.deepEqual(Object.keys(manifest._branding.colors).sort(), ['background', 'primary', 'secondary', 'text']);
+		for (const color of Object.values(manifest._branding.colors)) assert.match(color, /^#[a-f0-9]{6}$/);
 		assert.match(manifest['backend.css'], /^styles\/backend-[a-f0-9]{16}\.css$/);
 		assert.ok(Array.isArray(manifest._licenses) && manifest._licenses.length >= 2);
 		assert.equal(new Set(manifest._licenses).size, manifest._licenses.length);
@@ -259,6 +261,19 @@ test('clean locked assets, failed source and source-watch recovery preserve immu
 			});
 			assert.deepEqual([...layers], expectedLayers, 'Final CSS preserves effective first-definition layer order: ' + name);
 		}
+		// Change only the frontend palette. The Sass defaults and backend stay untouched.
+		const tokenFile = path.join(fixture, 'assets/styles/general/_colors.scss');
+		const tokens = await fs.readFile(tokenFile, 'utf8');
+		const colors = {primary:'#09284f', secondary:'#ff0000', background:'#ddeeff', text:'#102030'};
+		const mapping = initialConfig.branding.colors;
+		const rules = Object.entries(colors).map(([role, value]) => mapping[role] + ':' + value);
+		await fs.writeFile(tokenFile, ':root{' + rules.join(';') + '}');
+		const project = await build(fixture);
+		assert.deepEqual(project._branding.colors, colors, 'Only the tokens in the frontend changed.');
+		await fs.appendFile(tokenFile, '\n@media (min-width: 720px) { :root { ' + mapping.primary + ': #789; } }');
+		await assert.rejects(build(fixture), /Conditional brand colors/);
+		assert.deepEqual(JSON.parse(await fs.readFile(path.join(fixture, 'dist/assets.json'), 'utf8')), project);
+		await fs.writeFile(tokenFile, tokens);
 		const before = await fs.readFile(path.join(fixture,'dist/assets.json'), 'utf8');
 		const original = await fs.readFile(source, 'utf8');
 		await fs.writeFile(source, original + '\n.invalid {');

@@ -1,13 +1,4 @@
 // Backend colors use the website's build palette; native layout and feedback stay intact.
-@use "general/variables" as v;
-
-:root {
-	--skye-source-primary: #{v.$primary};
-	--skye-source-secondary: #{v.$secondary};
-	--skye-source-background: #{v.$body-bg};
-	--skye-source-text: #{v.$body-color};
-}
-
 // Match Core's plain-link specificity so semantic delete/status/tab colors remain authoritative.
 :where(body.wp-admin.skye-branding) a {
 	color: var(--skye-brand-admin-link);

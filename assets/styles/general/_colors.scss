@@ -2,6 +2,7 @@
 // Own presentation tokens remain independent of the Bootstrap theme namespace.
 :root {
 	--skye-accent: #{v.$primary};
+	--skye-secondary: #{v.$secondary};
 	--skye-text: #{v.$body-color};
 	--skye-background: #{v.$body-bg};
 }

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {annotateGitHubError} = require('../tools/testing/github-errors.cjs');
+const checkPageColors = require('./browser-palette.cjs');
 const assertYoastMedia = require('./browser-yoast.cjs');
 const playwright = require(process.env.SKYE_PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname, '..');
@@ -186,6 +187,8 @@ async function run() {
 				result.checks += 4;
 			}
 			await page.goto(origin + '/', {waitUntil: 'networkidle'});
+			await checkPageColors(page, width);
+			result.checks++;
 			await page.screenshot({path: path.join(output, 'home-' + width + '.png'), fullPage: true});
 			await page.keyboard.press('Tab');
 			assert.equal(await page.locator(':focus').getAttribute('href'), '#main-content', 'skip link is first keyboard action');
