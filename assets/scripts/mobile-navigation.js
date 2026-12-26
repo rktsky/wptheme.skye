@@ -79,8 +79,12 @@ function initializeNavigation(root) {
 		const candidate = header?.querySelector('[data-skye-navigation-brand-for="' + dialog.id + '"]');
 		if (!candidate || dialog.contains(candidate)) return;
 		brand = candidate;
-		placeholder = document.createComment('skye-navigation-brand');
-		brand.before(placeholder);
+		// Keep the header's flex item in place. A shorter page clamps scrollY at the footer.
+		placeholder = document.createElement('span');
+		placeholder.setAttribute('aria-hidden', 'true');
+		placeholder.style.width = brand.offsetWidth + 'px';
+		placeholder.style.height = brand.offsetHeight + 'px';
+		brand.replaceWith(placeholder);
 		slot.append(brand);
 	}
 
@@ -173,12 +177,14 @@ function initializeNavigation(root) {
 	 */
 	function open() {
 		if (state !== 'closed' || isDesktop()) return;
-		moveBrand();
 		try {
+			// Let WebKit focus the dialog before moving a link out of a wrapped header.
 			dialog.showModal();
+			moveBrand();
 			dialog.scrollTop = 0;
 			if (linksPanel) linksPanel.scrollTop = 0;
 		} catch {
+			if (dialog.open) dialog.close();
 			restoreBrand();
 			opener.hidden = true;
 			fallback.hidden = false;

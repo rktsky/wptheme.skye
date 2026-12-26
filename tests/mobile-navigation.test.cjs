@@ -33,7 +33,6 @@ function fixture() {
 		hasAttribute(name) { return Object.hasOwn(this.attributes, name); }
 		remove() { if (this.parentNode) { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null; } }
 		append(node) { node.remove(); node.parentNode = this; this.children.push(node); }
-		before(node) { const parent = this.parentNode; node.remove(); parent.children.splice(parent.children.indexOf(this), 0, node); node.parentNode = parent; }
 		replaceWith(node) { const parent = this.parentNode; node.remove(); parent.children[parent.children.indexOf(this)] = node; node.parentNode = parent; this.parentNode = null; }
 		contains(node) { return this === node || this.children.some(child => child.contains(node)); }
 		matches(selector) {
@@ -85,7 +84,7 @@ function fixture() {
 	const first = new Element('a', {href: 'https://fixture.test/#destination'}); links.append(first);
 	const last = new Element('a', {href: 'https://fixture.test/other/'}); links.append(last);
 	const destination = new Element('h2', {id: 'destination'}); body.append(destination);
-	document = {body, activeElement: opener, querySelectorAll: () => [], getElementById: id => id === 'destination' ? destination : null, createComment: () => new Element('comment')};
+	document = {body, activeElement: opener, querySelectorAll: () => [], getElementById: id => id === 'destination' ? destination : null, createElement: tag => Object.assign(new Element(tag), {style: {}})};
 	const media = initial => ({matches: initial, listeners: [], addEventListener(type, callback) { this.listeners.push(callback); }, change(value) { this.matches = value; this.listeners.forEach(callback => callback()); }});
 	const desktop = media(false); const reduced = media(true);
 	const location = {href: 'https://fixture.test/', origin: 'https://fixture.test', pathname: '/', search: '', hash: ''};
@@ -116,6 +115,43 @@ test('real controller keeps native fallback, brand identity, modal focus and fra
 	assert.equal(fragment.defaultPrevented, true); assert.equal(f.dialog.open, false); assert.equal(f.document.activeElement, f.destination); assert.equal(f.location.hash, '#destination'); assert.equal(f.destination.getAttribute('tabindex'), '-1');
 	assert.equal(f.destination.scrolled.block, 'start'); assert.equal(f.destination.scrolled.behavior, 'instant'); f.opener.focus(); assert.equal(f.destination.hasAttribute('tabindex'), false);
 	f.desktop.change(true); controller.open(); assert.equal(f.dialog.open, false);
+});
+
+test('open the dialog before moving the brand and preserve its current dimensions until close', () => {
+	const f = fixture();
+	const controller = f.initialize();
+	let brandAtActivation;
+	f.dialog.showModal = () => {
+		brandAtActivation = f.header.children[0];
+		f.dialog.open = true;
+	};
+	for (const width of [115, 230]) {
+		Object.assign(f.brand, {offsetWidth: width, offsetHeight: 48});
+		controller.open();
+		assert.equal(brandAtActivation, f.brand);
+		const reserve = f.header.children[0];
+		assert.equal(reserve.getAttribute('aria-hidden'), 'true');
+		assert.deepEqual(reserve.style, {width: width + 'px', height: '48px'});
+		assert.equal(reserve.children.length, 0);
+		controller.close();
+		f.flush();
+		assert.equal(reserve.isConnected, false);
+		assert.deepEqual(f.header.children, [f.brand, f.root]);
+	}
+});
+
+test('restore the native menu if activation or moving the brand fails', () => {
+	for (const step of ['showModal', 'append']) {
+		const f = fixture();
+		const controller = f.initialize();
+		const target = step === 'showModal' ? f.dialog : f.slot;
+		target[step] = () => { throw new Error(step); };
+		controller.open();
+		f.flush();
+		assert.equal(f.dialog.open, false);
+		assert.deepEqual(f.header.children, [f.brand, f.root]);
+		assert.equal(f.fallback.hidden, false);
+	}
 });
 
 test('one activation uses the current width before the registered media query changes', () => {

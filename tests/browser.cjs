@@ -87,14 +87,19 @@ async function checkStickyNavigation(page, touch, result) {
 			body > header { position: sticky; top: 0; z-index: 1 }
 			.main { min-height: 200vh }
 		`});
-		const start = await page.evaluate(() => {
+		if (!touch) await opener.focus();
+		const {start, bottom} = await page.evaluate(async () => {
 			window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'});
-			return window.scrollY;
+			// A synchronous scrollY can precede WebKit's final scroll position.
+			await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			return {start: window.scrollY, bottom: document.documentElement.scrollHeight - document.documentElement.clientHeight};
 		});
-		assert.ok(start > 0, 'the sticky header is being tested away from the top');
+		assert.ok(start > 0 && Math.abs(start - bottom) <= 1, 'expected the footer before opening at ' + size + '%: ' + start + ' of ' + bottom);
 		if (touch) await opener.tap();
-		else await opener.press('Enter');
+		else await page.keyboard.press('Enter');
 		await dialog.waitFor();
+		const opened = await page.evaluate(() => window.scrollY);
+		assert.ok(Math.abs(opened - start) <= 1, 'opening moved the page at ' + size + '%: ' + start + ' to ' + opened);
 		const close = dialog.locator('[data-skye-navigation-close]');
 		await close.click({trial: true});
 		const brand = await dialog.locator('[data-skye-navigation-brand-for] a').boundingBox();
@@ -117,12 +122,12 @@ async function checkStickyNavigation(page, touch, result) {
 			top: window.skyeClosingTop, scroll: window.scrollY, focused: document.activeElement === node,
 		}));
 		assert.ok(Math.abs(end.top) <= 1, 'sticky header top while closing at ' + size + '%: ' + end.top);
-		assert.ok(Math.abs(end.scroll - start) <= 1, 'closing must restore the scroll position at ' + size + '%');
+		assert.ok(Math.abs(end.scroll - start) <= 1, 'closing moved the page at ' + size + '%: ' + start + ' to ' + end.scroll);
 		assert.ok(end.focused, 'closing returns focus to the opener');
 		await opener.click({trial: true});
 		await style.evaluate(node => node.remove());
-		result.cases.push({name: 'sticky-navigation', size, touch, start, end});
-		result.checks += 6;
+		result.cases.push({name: 'sticky-navigation', size, touch, bottom, start, opened, end});
+		result.checks += 7;
 	}
 }
 
@@ -226,13 +231,14 @@ async function run() {
 				await page.waitForFunction(() => !document.querySelector('[data-skye-navigation-dialog]').open);
 				assert.equal(await page.locator('.skye-navigation-desktop a[href]').first().evaluate(element => document.activeElement === element), true, 'breakpoint cleanup gives focus to a visible desktop destination');
 				await page.setViewportSize({width, height: 900});
+				// Changing the page height after a fragment jump can re-anchor the viewport.
+				if (width === 390) await checkStickyNavigation(page, false, result);
 				await toggle.click();
 				await dialog.locator('a[href$="#simple-content"]').click();
 				await page.waitForFunction(() => !document.querySelector('[data-skye-navigation-dialog]').open);
 				assert.equal(await page.locator('#simple-content').evaluate(element => document.activeElement === element), true, 'native WordPress fragment link arrives at its focused section');
 				assert.ok(page.url().endsWith('#simple-content'), 'fragment navigation retains native address/history semantics');
 				assert.equal(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(element => element.id); return ids.length === new Set(ids).size; }), true, 'desktop, modal and fallback DOM IDs are globally unique');
-				if (width === 390) await checkStickyNavigation(page, false, result);
 				result.checks += 17;
 			} else if (await page.locator('button[data-bs-toggle="drawer"]').count() && await page.locator('button[data-bs-toggle="drawer"]').isVisible()) {
 				const toggle = page.locator('button[data-bs-toggle="drawer"]');
