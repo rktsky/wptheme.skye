@@ -120,6 +120,10 @@ ursprünglichen Head-Hint. Speicherung und Ausgabe sind an die exakte native
 Style-Registrierung gebunden; Ausgabe erfolgt einmal über `wp_body_open` und
 die vorhandene Font-Komponente. Das Projekt muss diesen nativen Hook aufrufen.
 
+Eine `@font-face`-Regel erzeugt keinen automatischen Preload. Prüfe bei
+lokalen Teilmengen die [Zeichenabdeckung](performance.md#zeichenabdeckung-lokaler-schriften)
+und die tatsächlichen Abrufe mit den geplanten Ladehinweisen.
+
 ## CDN standardmässig konfigurierbar
 
 Unter **Design → Skye Auslieferung** verwaltet ein Administrator die native

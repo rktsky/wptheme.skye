@@ -236,6 +236,36 @@ Der Build darf Free-Glyphen aus der installierten Originalbibliothek anhand ausd
 
 Font-Preloads kommen ausschliesslich aus tatsächlich veröffentlichten konfigurierten eigenen WOFF2-Dateien. Im passenden Critical-Pfad dürfen nur exakt eigene unveränderte Hinweise einmal am Body-Anfang statt im Head erscheinen; Kollisionen und fremde Attribute bleiben nativ. Keine feste Volksgarage-Schriftliste und keine künstliche Zeitverzögerung. Bildhinweise können über `skye_preload_resources` auf den tatsächlichen gewählten Attachment-/Format-/Sizes-Vertrag abgebildet werden. Responsive Hinweise ohne redundante Fallback-Href verhindern einen doppelten Download in älteren Preload-Parsern. Es gibt keine allgemeine Hero-Heuristik, die beliebige Inhalte als geprüft erklärt.
 
+### Zeichenabdeckung lokaler Schriften
+
+Skye verwendet für Text standardmässig Systemschriften. Wenn ein Projekt
+eigene WOFF2-Dateien aufteilt, gehört die Zeichenauswahl in dessen Generator.
+Vergleiche für jeden Schriftschnitt die [Zeichentabelle der Datei](https://learn.microsoft.com/en-us/typography/opentype/spec/cmap)
+mit den [`unicode-range`-Angaben](https://www.w3.org/TR/css-fonts-4/#unicode-range-desc)
+im ausgelieferten CSS. Ein zu weit gefasster Bereich kann einen Download
+auslösen, obwohl die Datei das benötigte Zeichen gar nicht enthält.
+
+- Prüfe reale Inhalte einschliesslich Bildnachweisen, Zahlen mit Einheiten,
+  bedingten Trennstrichen, kombinierten Akzenten und Symbolen aus
+  Pseudoelementen. Berücksichtige auch geöffnete Formulare und Fehlermeldungen.
+- Nimm häufig benötigte, tatsächlich vorhandene Zeichen in die Teilmenge auf.
+  Behalte die vollständige Schrift für weitere unterstützte Zeichen.
+  Prüfe bei fehlenden Zeichen die bisher verwendete Ersatzschrift. Leite
+  aus einer einzelnen Schrift keine Ausschlussliste für andere Projekte ab.
+- Gleiche die erzeugten Dateien und Regeln mit der Ausgabe nach Projektfiltern
+  ab. Kontrolliere die [Preloads](website-delivery.md#font-hints) separat.
+  Ein vorab angeforderter vollständiger Schriftschnitt kann den Spareffekt
+  der Teilmenge aufheben.
+- Öffne die betroffenen URLs mit leerem Browsercache in Chrome und WebKit.
+  Vergleiche pro Schriftschnitt die angeforderten Dateien, übertragenen Bytes,
+  Umbrüche und Textmasse mit der bisherigen Ausgabe. Prüfe auch einen Text,
+  der die vollständige Schrift benötigt, sowie Vorschau und angemeldete Ansicht.
+
+Der [Build-Test](../tests/build.test.mjs) prüft in Haupt-, Mobile- und
+Critical-CSS die Zuordnung der Bereiche zu den Dateien mit Inhaltshash.
+Die [Browsergegenprobe](testing.md#schriftdateien-und-zeichenbereiche)
+prüft gesondert, welche Dateien ein konkreter Text anfordert.
+
 ## Optionszugriffe und Datenbankabfragen
 
 Zähle `get_option()`-Aufrufe je Optionsname und ausgeführte SQL-Abfragen

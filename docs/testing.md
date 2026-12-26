@@ -1,5 +1,42 @@
 # Tatsächlicher Prüfnachweis
 
+## Schriftdateien und Zeichenbereiche
+
+Am 26.12.2026 baute der [reguläre Build-Test](../tests/build.test.mjs)
+in einer temporären Kopie zwei unveränderte WOFF2-Dateien aus Font Awesome
+Free 6.7.2 als lokale Projektschrift ein. Jede Datei erhielt einen eigenen
+Zeichenbereich. In Haupt-, Mobile- und Critical-CSS stimmten die Bereiche
+und die aus den Originalbytes berechneten Dateinamen überein. Das Manifest
+enthielt keinen zusätzlichen Preload. Mit versuchsweise entfernten
+`unicode-range`-Angaben im Critical CSS schlug der Test erwartungsgemäss fehl.
+
+Der Compiler und der Watch-Prozess liefen unter Node 14.21.3. Unter Node
+24.24.0 bestanden alle 58 Node-Tests einschliesslich des Release-Exports.
+Die Syntaxprüfung erfasste 29 JavaScript-Dateien. Die Prüfung der Zeilenenden
+erfasste zusätzlich 18 Style-Dateien. Die Build-Abhängigkeiten blieben gleich.
+
+Für den separaten Browservergleich bestätigte FontTools 4.69.1, dass
+U+202F und U+21A9 in beiden Testdateien fehlen. Zwei lokale Builds unterschieden
+sich nur durch die zusätzliche Angabe dieser Zeichen beim Schriftschnitt
+Solid. Pro Zeichen und Variante wurde eine neue Seite mit leerem Browsercache
+bei 390 CSS-Pixeln geladen. Die Seite nutzte das erzeugte Hauptstylesheet.
+Der lokale HTTP-Server zählte die Schriftabrufe.
+
+| Prüftext | Mit zusätzlicher Angabe | Mit geprüftem Bereich |
+| --- | --- | --- |
+| Schmales geschütztes Leerzeichen U+202F | Solid | Kein Schriftabruf |
+| Rücksprungpfeil U+21A9 | Solid | Kein Schriftabruf |
+| Sonne U+2600 | Regular | Regular |
+| Pfeil U+2192 | Solid | Solid |
+
+Chrome 159.0.8154.113 auf macOS 14.8.3 und Chromium 156.0.8078.80,
+Firefox 157.0 sowie WebKit 27.2 unter Linux lieferten diese Ergebnisse.
+Innerhalb jedes Browsers waren die Textmasse und die Prüfsummen der
+Bildschirmaufnahmen je Zeichen identisch. Chrome verwendete für U+202F
+in beiden Fällen Helvetica und für U+21A9 Lucida Grande. Diese Messung
+gilt für die Testdateien. Die [Zeichenabdeckung im Projekt](performance.md#zeichenabdeckung-lokaler-schriften)
+hängt von den dort eingesetzten Schriften und Inhalten ab.
+
 ## Editorcache und Yoast
 
 Am 24.12.2026 lief die [Editorprüfung](yoast-analysis.md#editor-mit-und-ohne-http-cache)
