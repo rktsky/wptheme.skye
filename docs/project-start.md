@@ -4,10 +4,10 @@ Der [Projektstarter](../tools/start-project.php) legt ein neues Repository mit d
 
 ## Ausgangspunkt prüfen
 
-Wähle den vereinbarten stabilen [Skye-Release](https://github.com/rktsky/wptheme.skye/releases). Verwende eine vollständige lokale Git-Kopie des Originals mit dem Projektstarter, PHP ab 8.3 und Composer. Prüfe den Tag im Original und in der lokalen Kopie. Das Beispiel verwendet `v3.6.2`.
+Wähle den vereinbarten stabilen [Skye-Release](https://github.com/rktsky/wptheme.skye/releases). Verwende eine vollständige lokale Git-Kopie des Originals mit dem Projektstarter, PHP ab 8.3 und Composer. Prüfe den Tag im Original und in der lokalen Kopie. Das Beispiel verwendet `v3.6.3`.
 
 ```sh
-tag=v3.6.2
+tag=v3.6.3
 git remote -v
 git status --short --branch
 git rev-parse HEAD

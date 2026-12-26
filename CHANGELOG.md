@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.6.3
+
+- Der neue Test mit Polylang 3.9.3 zeigt, wann sich das Vorladen von Taxonomiebeziehungen lohnt. Er vergleicht die SQL-Abfragen, die Reihenfolge der übersetzten Seiten und die Menüausgabe auf Englisch und Französisch. Skye aktiviert das Vorladen nur im Test.
+- Der Menütest ohne Sprachplugin prüft, dass der Testfilter passwortgeschützte Seiten auslässt, fehlende Ziele nicht nachlädt und nach einem Abbruch entfernt wird.
+
 ## 3.6.2
 
 - Die Editorprüfung vergleicht zwei Seiten mit und ohne HTTP-Cache. Sie wartet auf Yoasts eigene Analyse und meldet fehlgeschlagene Abrufe und JavaScript-Fehler getrennt.
