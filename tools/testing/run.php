@@ -49,6 +49,7 @@ $cases = array(
 	array( 'full-css-image-set.php' ),
 	array( 'environment-mail.php' ),
 	array( 'mobile-navigation-native.php' ),
+	array( 'menu-terms-native.php' ),
 	array( 'external-links-native.php' ),
 	array( 'branding-native.php' ),
 	array( 'image-candidates-native.php' ),

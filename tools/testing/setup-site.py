@@ -189,11 +189,11 @@ def php_quote(value: str) -> str:
     return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
-def run_php(binary: str, script: Path, site: Path, repository: Path) -> str:
+def run_php(binary: str, script: Path, site: Path, repository: Path, *args: str) -> str:
     """Run only a known local fixture program and fail on any unsuccessful process."""
     environment = os.environ.copy()
     environment["SKYE_SITE_ROOT"] = str(site)
-    result = subprocess.run([binary, str(script)], cwd=repository, env=environment, text=True, capture_output=True)
+    result = subprocess.run([binary, str(script), *args], cwd=repository, env=environment, text=True, capture_output=True)
     if result.returncode:
         raise RuntimeError(f"Fixture PHP failed ({script.name}): {result.stderr.strip() or result.stdout.strip()}")
     if result.stderr.strip():

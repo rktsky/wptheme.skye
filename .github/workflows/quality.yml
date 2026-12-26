@@ -158,6 +158,9 @@ jobs:
           fi
       - name: Run every classified standalone PHP regression
         run: php tools/testing/run.php
+      - name: Compare translated page selections and menu links with Polylang
+        if: matrix.php == '8.3'
+        run: python3 tools/testing/check-polylang.py --wordpress-version '${{ matrix.wordpress }}'
       - name: Verify native site behavior before and after the separate Classic Editor
         run: |
           php tests/core-sidebar-native.php
