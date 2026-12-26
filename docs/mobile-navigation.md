@@ -111,13 +111,19 @@ nativen vertrauenswürdigen Renderers, kein ungeprüftes redaktionelles Roh-HTML
 
 ## Stabile Marke und Ereignisse
 
-Ein bestehender eigener Logo-Link oder Wrapper im selben `<header>` kann
-`data-skye-navigation-brand-for="<Dialog-ID>"` tragen. Beim Öffnen wird exakt
-dieser DOM-Knoten in den Dialog-Kopfslot verschoben und beim Schliessen an seinem
-ursprünglichen Platz wieder eingesetzt. Es wird kein zweites Logo serialisiert;
-SVG-IDs, laufende Listener und die Identität des Links bleiben erhalten. Das
-Markenmodell und etwaige Logoanimationen bleiben im Projekt-Theme. Skye startet
-keine Markenanimation und benötigt kein verborgenes Duplikat.
+Der Logo-Link oder sein Wrapper im selben `<header>` kann
+`data-skye-navigation-brand-for="<Dialog-ID>"` tragen. Sobald der Browser
+den Dialog geöffnet hat, verschiebt Skye diesen Knoten in den Dialogkopf.
+Beim Schliessen kehrt er an seinen ursprünglichen Platz zurück. So bleiben
+die SVG-IDs und die Ereignisbehandlung am Logo erhalten.
+
+Im Flex-Layout des Standardheaders reserviert ein leeres `<span>` den
+Platz des Logos, solange der Dialog offen ist. Skye misst dazu bei jedem
+Öffnen die [Breite und Höhe](https://drafts.csswg.org/cssom-view/#dom-htmlelement-offsetheight)
+des markierten Elements. Der Platzhalter enthält keinen Link und ist für
+Hilfstechnologien ausgeblendet. In eigenen Kopfzeilen den Platzbedarf bei
+Umbruch separat prüfen, insbesondere bei Aussenabständen oder einem
+Logo direkt im Fliesstext.
 
 Vom Komponentenroot bubblen zwei `CustomEvent`s:
 
@@ -164,6 +170,13 @@ Eine [Sticky-Kopfzeile](https://www.w3.org/TR/css-position-3/#sticky-pos)
 behält damit beim Ausblenden des Dialogs ihren Bezug zum sichtbaren
 Seitenausschnitt. Nach dem Schliessen gelten wieder die ursprünglichen Regeln.
 Der Standardheader bleibt im normalen Seitenfluss.
+
+Vor jedem Öffnen vergleicht Skye `window.innerWidth` mit
+`document.documentElement.clientWidth`. Belegt die Scrollleiste Platz,
+erhält das Wurzelelement für die Dauer der Sperre
+[`scrollbar-gutter: stable`](https://www.w3.org/TR/css-overflow-3/#scrollbar-gutter-property).
+Andernfalls bleiben die Einstellungen des Projekts erhalten. Beim
+Schliessen oder bei einem Fehler entfernt Skye die Markierung am Dialog.
 
 Im Dialog können Markenlink und Schliessen-Schaltfläche auf zwei Zeilen
 umbrechen. Die native Untermenüliste beginnt im Dialog und im
@@ -278,10 +291,13 @@ geöffnete `<details>` samt Untermenü über alle Breiten bedienbar.
 Für den zweiten Fall erhält die echte Skye-Kopfzeile nur im Test
 `position: sticky`. Der Test verlängert den Hauptbereich, scrollt ans
 Seitenende und öffnet das Menü bei 100 und 200 Prozent Schriftgrösse.
-Er prüft die Fläche des Markenlinks gegenüber der Schliessen-Schaltfläche,
-die Lage der Kopfzeile zu Beginn des Schliessens, die Scrollposition und die
-[Fokusrückgabe](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
-nach dem Schliessen. Die Schriftgrösse wird am Wurzelelement gesetzt.
+Vor dem Öffnen vergleicht er die Scrollposition mit dem tatsächlichen
+Seitenende. Beim Öffnen und nach dem Schliessen darf sie sich um höchstens
+einen CSS-Pixel ändern. Die Breite des `body` muss beim Öffnen gleich
+bleiben. Der Test prüft ausserdem, ob der Markenlink die Schaltfläche zum
+Schliessen überdeckt, wo die Kopfzeile beim Schliessen steht und ob
+der Menüknopf den [Fokus zurückerhält](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
+Die Schriftgrösse wird am Wurzelelement gesetzt.
 Den Seitenzoom und konkrete Projektlogos separat prüfen.
 
 Am 26.12.2026 lag die Kopfzeile im WebKit-Vergleich bei 390 × 844 CSS-Pixeln
@@ -292,6 +308,28 @@ Chromium 156.0.8078.80, Firefox 157.0 und WebKit 27.2 überein. Geprüft wurde
 mit Tastatur, in Chromium und WebKit zusätzlich mit Touch-Emulation.
 Die Läufe verwendeten Playwright 1.64.1 unter Linux mit WordPress 7.1.4
 und PHP 8.3.37.
+
+Im [WebKit-Lauf vom 26.12.2026](https://github.com/rktsky/wptheme.skye/actions/runs/51924139214/job/160538751083)
+wich die Scrollposition nach dem Schliessen ab. Bei der Wiederholung auf
+WordPress 7.2 sprang die Seite schon vor dem Öffnen zur vorherigen
+Sprungmarke zurück. Der Test prüft den Menülink zur Sprungmarke inzwischen
+erst nach dem Versuch am Seitenende.
+
+Bei 390 × 900 CSS-Pixeln und 200 Prozent Schriftgrösse trat ein zweiter
+Fehler auf. Der Markenlink stand über dem Menüknopf. Beim Verschieben
+des Links schrumpfte der Header von 168 auf 120 CSS-Pixel. WebKit setzte
+die Scrollposition von 2439 auf 2391 zurück. Mit dem Platzhalter und der
+geänderten Reihenfolge beim Öffnen blieb die Position in 20 lokalen
+Wiederholungen mit der Tastatur bei beiden Schriftgrössen erhalten.
+
+In Chromium verkleinerte die bisherige Scrollsperre die Seitenbreite im
+Test ohne sichtbare Scrollleiste von 390 auf 375 CSS-Pixel. Bei doppelter
+Schriftgrösse änderte sich der Zeilenumbruch und die Seite verschob sich
+um 67 CSS-Pixel. Mit der angepassten Regel blieb die Breite bei 390
+CSS-Pixeln. Ein zweiter Lauf mit Chromium unter Xvfb und sichtbarer
+Scrollleiste bestätigte bei derselben Fensterbreite die ursprünglichen
+375 CSS-Pixel auch bei offenem Menü. In beiden Läufen blieb die
+Scrollposition bei 100 und 200 Prozent Schriftgrösse unverändert.
 
 Für die Abnahme ohne JavaScript das native `<details>` bei schmaler Breite über
 `<summary>` öffnen und einen Link aus einem verschachtelten Untermenü anklicken.
