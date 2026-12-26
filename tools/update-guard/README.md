@@ -2,7 +2,13 @@
 
 Dieser eigene MU-Baustein begrenzt Updates ausdrücklich konfigurierter Plugins auf vollständige geprüfte Originaldateien **und** den dazu abgenommenen lokalen Integrationsstand. Er funktioniert unabhängig vom aktiven Theme. Er verändert weder Pluginoriginale noch Core und implementiert keine zweite Auslieferungsprüfung.
 
-Das Werkzeug ist für Single Sites mit WordPress 6.8.12 beziehungsweise 7.1.4, PHP 8.3, ZIP-Erweiterung und nativem direktem Dateisystemtransport vorgesehen. Multisite und andere Dateisystemtransporte werden bei geschützten Eingriffen abgewiesen. Die tatsächlichen Prüfergebnisse stehen weiter unten; eine Installation auf einer Stage oder Produktion ist damit nicht erfolgt.
+Das Werkzeug ist für Single Sites mit WordPress 6.8.12 und 7.2, PHP 8.3, ZIP-Erweiterung und nativem direktem Dateisystemtransport vorgesehen. Multisite und andere Dateisystemtransporte werden bei geschützten Eingriffen abgewiesen. Die tatsächlichen Prüfergebnisse stehen weiter unten; eine Installation auf einer Stage oder Produktion ist damit nicht erfolgt.
+
+Der lokale Test mit WordPress 7.2, PHP 8.3.37 und WP-CLI 2.12.0 bestand
+am 26.12.2026 alle 193 Prüfungen. Die synthetische Erweiterung durchlief
+das native Update. Die Prüfsummen der Core-Dateien blieben gleich.
+Die beiden Statusmeldungen zum Update im PHP-Protokoll gehörten zum
+erfolgreichen Ablauf. Es gab keine PHP-Diagnosen.
 
 ## Installation und Profil
 

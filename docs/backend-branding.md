@@ -6,11 +6,33 @@ Es gibt keine zweite redaktionelle Farbeinstellung und keine separate Logoauswah
 
 ## Farbquelle und Build
 
-Der normale Node-14-Build erzeugt `_branding` im nativen `dist/assets.json`. Die Standardquelle ist das kleine `backend.css`: Dessen `--skye-source-*`-Variablen verwenden dieselben Sass-Werte aus `assets/styles/general/_variables.scss` wie die Website. Es werden keine Farben aus Bildern geraten oder beim Seitenaufruf aus vollständigem Frontend-CSS gelesen.
+Der Build liest die vier Markenfarben aus dem kompilierten `main.css` und
+schreibt sie nach `dist/assets.json` unter `_branding.colors`. Die Zuordnung
+steht in [assets/manifest.json](../assets/manifest.json). Die Basis verwendet
+die [Farbvariablen des Frontends](../assets/styles/general/_colors.scss).
 
-`assets/manifest.json` beschreibt die Quellstylesheet-Datei und die vorhandenen CSS-Variablen je Rolle. Der Extraktor `tools/build/branding.cjs` liest unverändertes, kompiliertes CSS: höchstens 2 MiB, statische Hexwerte in `:root`, auch innerhalb unbedingter `@layer`. Fehlende Werte, berechnete Farben, bedingte Rootfarben und mehrfach unterschiedlich definierte Werte brechen den Build ab; das letzte vollständige Manifest bleibt erhalten. Der Extraktor ersetzt keine CSS-Cascade-Engine.
+| Rolle | Variable im Frontend |
+| --- | --- |
+| `primary` | `--skye-accent` |
+| `secondary` | `--skye-secondary` |
+| `background` | `--skye-background` |
+| `text` | `--skye-text` |
 
-Ein Projekt mit eigenen Farbvariablen verwendet denselben Extraktor in seinem bestehenden Publisher:
+Bei der Übernahme in einen Fork zuerst dessen Farbquelle prüfen. Ältere
+Versionen haben die Sass-Standardwerte in `backend.css` als `--skye-source-*`
+wiederholt. Eine abweichende Projektfarbe im Frontend erreichte damit die
+Verwaltung unter Umständen nie. Wer diese Hilfsvariablen noch verwendet,
+stellt `branding.source` und `branding.colors` gemeinsam auf die bestehende
+Projektquelle um. Die vier Rollen und der PHP-Filter bleiben erhalten.
+
+Der [Extraktor](../tools/build/branding.cjs) liest vor der CSS-Optimierung
+höchstens 2 MiB. Er akzeptiert statische Hexwerte in `:root`, auch innerhalb
+unbedingter `@layer`. Fehlende, berechnete, bedingte oder widersprüchliche
+Werte brechen den Build ab. Das letzte vollständige Manifest bleibt erhalten.
+Für Projekte mit dynamischen Farbvarianten die statische Grundpalette
+eindeutig zuordnen und Varianten gesondert prüfen.
+
+Ein eigener Publisher kann denselben Extraktor mit seinen Variablen aufrufen.
 
 ```js
 const {extractBranding} = require('./branding.cjs');
@@ -23,7 +45,7 @@ const palette = extractBranding(compiledWebsiteCss, {
 // Publish palette as _branding in the existing native assets.json.
 ```
 
-Der Publisher verändert die öffentlichen CSS-Bytes dafür nicht. Bei einem eigenständigen Kundenbuild kann die eigene Skye-Hilfsdatei mit Herkunft und SHA-256 übernommen werden; zusätzliche npm-Pakete oder ein manueller Buildparameter sind nicht nötig.
+Die Extraktion verändert die CSS-Ausgabe nicht. WordPress liest zur Laufzeit die fertige Palette aus dem Manifest.
 
 ## Logo und Projektadapter
 
@@ -51,6 +73,30 @@ Core 6.8 verwendet auch für normale Linkbuttons noch feste Farben. Ein begrenzt
 
 Die zusätzlichen `admin-link`- und `admin-link-hover`-Tokens erreichen mindestens 4,5:1 auf Weiss, `#f0f0f0` und `#f0f0f1`; die vorhandenen Website- und Loginfarben bleiben erhalten. Das Paket wird weiterhin über die native Abhängigkeit `colors` nach dem tatsächlich gewählten Farbschema geladen. Es registriert kein zweites Farbschema und schreibt keine Benutzerpräferenz.
 
-`tests/branding-native.php` prüft die tatsächlichen WordPress-Registrierungen und unabhängig berechneten Kontraste. `tests/browser-branding.cjs` verwendet unveränderte Core-Styles für Fresh, Modern und Blue sowie zwei unterschiedliche Markenpaletten. Echte Maus-/Fokusaktionen prüfen die Cascade an vorbereiteten nativen UI-Zuständen einschliesslich des geöffneten Elternmenüs. Die bestehende Browser-CI führt den Test mit ihren drei Engines aus; lokale Läufe und tatsächliche CI-/Kundenabnahmen sind getrennte Nachweise.
+## Abnahme auf der Website und in WordPress
+
+1. Ändere in einer Testkopie nur die Primärfarbe des Frontends. Vergleiche
+   das neue Manifest mit der Ausgabe bei schmaler und breiter Ansicht.
+   Die [Browserprüfung](../tests/browser-palette.cjs) normalisiert die
+   berechneten [CSS-Variablen](https://www.w3.org/TR/css-variables-1/)
+   auch bei Kurzschreibweisen. [Critical CSS](../tests/browser-critical.cjs)
+   muss schon vor dem Eintreffen des vollständigen Stylesheets dieselben
+   Grundfarben liefern.
+2. Öffne den Login und folge dem [Link zur Passwort-Hilfe](https://developer.wordpress.org/reference/functions/wp_lostpassword_url/).
+   Vergleiche die Farbe des jeweiligen Primärbuttons, das Linkziel der
+   Wortmarke und das tatsächlich geladene Bild. Entferne das Testlogo und
+   prüfe den Websitenamen auf beiden Formularen.
+3. Prüfe in der Werkzeugleiste den [Aktualisierungszähler](https://developer.wordpress.org/reference/functions/wp_admin_bar_updates_menu/)
+   und den Tastaturfokus auf einem Link mit SVG. Das Symbol muss zusammen
+   mit dem Text die Vordergrundfarbe wechseln. Kontrolliere auch geöffnete
+   Untermenüs, Löschaktionen und Statusmeldungen.
+
+Der [PHP-Test](../tests/branding-native.php) prüft die WordPress-Registrierung
+und berechnet die Kontraste unabhängig. Der [Browsertest](../tests/browser-branding.cjs)
+öffnet die echten Anmeldeformulare der isolierten Installation. Für die
+Werkzeugleiste verwendet er vorbereitetes Markup, die unveränderten
+Core-Styles für Fresh, Modern und Blue sowie zwei Testpaletten. Prüfe in
+einem Fork zusätzlich die tatsächlich registrierten Einträge mit der
+vorgesehenen Benutzerrolle.
 
 Primärquellen: [Admin-Assets](https://developer.wordpress.org/reference/hooks/admin_enqueue_scripts/), [Login-Assets](https://developer.wordpress.org/reference/hooks/login_enqueue_scripts/), [native Inline-Styles](https://developer.wordpress.org/reference/functions/wp_add_inline_style/), [Login-Link](https://developer.wordpress.org/reference/hooks/login_headerurl/), [zugänglicher Login-Text](https://developer.wordpress.org/reference/hooks/login_headertext/), [WCAG-Kontrastberechnung](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance). API- und Quellprüfung am 05.11.2026; tatsächliche Läufe stehen im [Prüfnachweis](testing.md).

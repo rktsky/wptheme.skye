@@ -27,7 +27,19 @@ python3 tools/testing/setup-site.py \
   --classic-editor
 ```
 
-Die CI setzt `--php-binary php` beziehungsweise `SKYE_PHP_BINARY`. Der Standard ist WordPress 7.1.4, der unterstützte zweite Prüfstand 6.8.12. Eine neue Version wird erst nach Quellenprüfung und Aktualisierung des festen Prüfsummenkatalogs aufgenommen. Es gibt keinen ungeprüften `latest`-Download.
+Die CI setzt `--php-binary php` beziehungsweise `SKYE_PHP_BINARY`.
+`DEFAULT_WORDPRESS` in [setup-site.py](../tools/testing/setup-site.py)
+legt den Standard für die lokale Installation und die Browser-, Yoast- und
+Polylang-Prüfungen auf **WordPress 7.2** fest. Die PHP-Matrix prüft zusätzlich
+6.8.12. Für historische Vergleiche bleibt 7.1.4 ausdrücklich auswählbar.
+Bei einem Versionswechsel einen neuen Ordner und eine eigene Ergebnisdatei
+angeben. Die Einrichtung lehnt die Wiederverwendung einer Installation
+mit einer anderen Version ab.
+
+Vor einem Versionswechsel das [Releasearchiv](https://wordpress.org/download/releases/)
+und die Version im Originalarchiv prüfen. Den SHA-256-Wert des geprüften
+Archivs eintragen und die expliziten Kombinationen im [Workflow](../.github/workflows/quality.yml)
+abgleichen. Die Einrichtung akzeptiert nur die erfassten Versionen.
 
 Anschliessend kann ein eigener Terminalprozess den ausdrücklich lokalen Server starten:
 
@@ -45,7 +57,7 @@ Quellcheckout ausführen.
 
 ```sh
 python3 tools/testing/check-polylang.py --wordpress-version 6.8.12
-python3 tools/testing/check-polylang.py --wordpress-version 7.1.4
+python3 tools/testing/check-polylang.py --wordpress-version 7.2
 ```
 
 Der [Prüflauf](../tools/testing/check-polylang.py) erstellt jeweils eine
@@ -69,7 +81,7 @@ beide WordPress-Versionen unter PHP 8.3 aus.
 ## WordPress mit Yoast SEO
 
 Für die [Editor- und Metadatenprüfungen](yoast-analysis.md#editor-mit-und-ohne-http-cache)
-eine separate Installation mit WordPress 7.1.4 verwenden. `--yoast`
+eine separate Installation mit WordPress 7.2 verwenden. `--yoast`
 installiert und [aktiviert](https://developer.wordpress.org/reference/functions/activate_plugin/)
 das unveränderte Yoast SEO 28.8. Das Plugin
 setzt WordPress ab 7.0 voraus. Das Setup lehnt die Kombination mit 6.8.12
@@ -149,10 +161,16 @@ angemeldeten WordPress-Backend.
 
 ## Geprüfte Quellen und Nachweise
 
-Die Prüfsummen der Originalarchive stammen vom 03.11.2026. Am 24.12.2026 kam das [Yoast-Originalarchiv](https://downloads.wordpress.org/plugin/wordpress-seo.28.8.zip) hinzu. Die GPLv3-Lizenz steht im Plugin. Das Archiv dient nur der lokalen Prüfung und der CI.
+Am 26.12.2026 wurde das [Originalarchiv von WordPress 7.2](https://wordpress.org/wordpress-7.2.tar.gz)
+mit der [veröffentlichten Prüfsumme](https://wordpress.org/wordpress-7.2.tar.gz.sha1)
+und der Versionsangabe in `wp-includes/version.php` verglichen. Das Setup
+prüft beim Download und bei erneuter Nutzung den SHA-256-Wert der Tabelle.
+
+Die ursprünglichen Prüfsummen für WordPress 6.8.12 und 7.1.4 stammen vom 03.11.2026. Am 24.12.2026 kam das [Yoast-Originalarchiv](https://downloads.wordpress.org/plugin/wordpress-seo.28.8.zip) hinzu. Die GPLv3-Lizenz steht im Plugin. Das Archiv dient nur der lokalen Prüfung und der CI.
 
 | Paket | Version | SHA-256 |
 | --- | --- | --- |
+| WordPress | 7.2 | `acacf7a3a824549863e0815ad0f6b2733af8e57483957d44144bf1ba0fa8fc40` |
 | WordPress | 7.1.4 | `881e53a4681ff2cd911651b11cccdede5ae477ddf0765af5d6a1a8b219a1d835` |
 | WordPress | 6.8.12 | `4bdd6bef38ac46f80acc0d3bf686d96708b5a44dab6bb66a0c97d3c3d740371e` |
 | SQLite Database Integration | 3.1.3 | `f6ce35e8419d0b9326221a907627d905e25c2a5ba2afc86492811f14c851efe0` |
@@ -160,6 +178,6 @@ Die Prüfsummen der Originalarchive stammen vom 03.11.2026. Am 24.12.2026 kam da
 | Polylang | 3.9.3 | `7174182164b6a1cbedf19f961af733c11342b252c5d9de82b19245c92e8554f6` |
 | Classic Editor | 1.7.0 | `7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77` |
 
-Lokale Prüfung mit PHP 8.3.36 auf macOS: frische Einrichtung beider WordPress-Versionen, Wiederholung, native Themeprüfung ohne aktives Classic-Plugin sowie nach dessen originaler Aktivierung mit konkurrierenden Präferenzen. Die Einrichtung setzt dessen Ausgangszustand bei Wiederholung korrekt zurück. Über beide Installationen wurden 7.106 Originaldateien aus Core und beiden Plugins bytegleich zu ihren Archiven verglichen; die Datenbank-Drop-ins entsprechen ihren jeweiligen Originalvorlagen. Unsichere Root-Pfade und vorhandene Fremdverzeichnisse wurden abgewiesen, ihre Inhalte erhalten. Dies ist kein Nachweis einer bereits gelaufenen CI oder echter Mobilgeräte.
+Lokale Prüfung mit PHP 8.3.36 auf macOS: frische Einrichtung von WordPress 6.8.12 und 7.1.4, Wiederholung, native Themeprüfung ohne aktives Classic-Plugin sowie nach dessen originaler Aktivierung mit konkurrierenden Präferenzen. Die Einrichtung setzt dessen Ausgangszustand bei Wiederholung korrekt zurück. Über beide Installationen wurden 7.106 Originaldateien aus Core und beiden Plugins bytegleich zu ihren Archiven verglichen; die Datenbank-Drop-ins entsprechen ihren jeweiligen Originalvorlagen. Unsichere Root-Pfade und vorhandene Fremdverzeichnisse wurden abgewiesen, ihre Inhalte erhalten. Dies ist kein Nachweis einer bereits gelaufenen CI oder echter Mobilgeräte.
 
 Primärquellen: [WordPress 7.1.4](https://wordpress.org/wordpress-7.1.4.tar.gz), [WordPress 6.8.12](https://wordpress.org/wordpress-6.8.12.tar.gz), [SQLite-Plugin](https://wordpress.org/plugins/sqlite-database-integration/), [SQLite-Originalarchiv](https://downloads.wordpress.org/plugin/sqlite-database-integration.3.1.3.zip), [Classic-Editor-Originalarchiv](https://downloads.wordpress.org/plugin/classic-editor.1.7.0.zip), [Mail-Preflight](https://developer.wordpress.org/reference/hooks/pre_wp_mail/), [HTTP-Preflight](https://developer.wordpress.org/reference/hooks/pre_http_request/).

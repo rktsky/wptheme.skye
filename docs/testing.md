@@ -1,8 +1,115 @@
 # Tatsächlicher Prüfnachweis
 
+## Gemeinsame Abnahme auf WordPress 7.2
+
+Am 26.12.2026 wurde der Quellstand `17781d6` ausgehend von `4667d56`
+lokal geprüft. Die isolierten [Testinstallationen](testing-setup.md)
+liefen mit PHP 8.3.37 und SQLite Database Integration 3.1.3. Die
+[Browserprüfungen](../tests/browser.cjs) liefen mit Playwright 1.64.1
+unter Linux. Die Zahlen in der Tabelle sind die gemeldeten Prüfpunkte
+je Testprogramm. Die Spalten beziehen sich auf WordPress 7.2,
+ausser wo eine andere Version angegeben ist.
+
+| Browser | Seiten und Navigation | Critical CSS | Branding | Branding auf 6.8.12 |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium 156.0.8078.80 | 420 | 43 | 150 | 156 |
+| WebKit 27.2 | 420 | 43 | 150 | 156 |
+| Firefox 157.0 | 405 | 43 | 150 | 156 |
+
+### Sichtbare und bedienbare Zustände
+
+- Die [Navigation](mobile-navigation.md#navigation-beim-ändern-der-ansichtsbreite)
+  verlor beim schnellen Wechsel von 1200 auf 1199 CSS-Pixel in WebKit
+  die erste Aktivierung. Eine lokale Aufzeichnung zeigte den Klick vor
+  dem Wechsel der registrierten Medienabfrage. Nach der Korrektur öffnete
+  sich das Menü in 30 Wiederholungen mit dem ersten Enter auf 7.1.4.
+  Auf 7.2 erreichten alle drei Browser nach dem Breitenwechsel auch
+  ohne JavaScript die Unterseite. Der Test am Seitenende verwendet eine
+  eigens gesetzte Sticky-Kopfzeile bei 100 und 200 Prozent Schriftgrösse.
+  Touch wird nur in Chromium und WebKit emuliert.
+- Im Testprojekt wechselte die Akzentfarbe auf `#09284f`. Die bisherige
+  Backendquelle lieferte weiterhin `#3b9280`. Der Build übernimmt jetzt
+  die [Frontendpalette](backend-branding.md#farbquelle-und-build). Bei
+  bedingter Neudefinition blieb das letzte gültige Manifest erhalten.
+  Der Browser glich alle vier Rollen bei 320, 390, 768 und 1440 CSS-Pixeln
+  mit dem Manifest ab. Bei 390 und 1440 Pixeln lief der Vergleich
+  zusätzlich vor und nach dem Laden des vollständigen CSS.
+- Die Anmeldeformulare luden das Testlogo oder zeigten den Websitenamen.
+  Es wurde keine Passwortanforderung abgesendet. In der nachgebildeten
+  Werkzeugleiste blieb beim Schema Modern das SVG im Tastaturfokus
+  anfangs fast weiss auf hellem Grund. Es folgt nun dem geprüften Textton.
+  Auf 6.8.12 fehlte in der CLI-Vorbereitung die Registrierung aus `admin_init`.
+  Nach dem Aufruf von [`register_admin_color_schemes()`](https://developer.wordpress.org/reference/functions/register_admin_color_schemes/)
+  blieben die PHP-Protokolle der Browserinstallationen leer.
+
+### WordPress und Plugins
+
+Auf 6.8.12, 7.1.4 und 7.2 bestanden je 26 PHP-Prozesse. Dazu zählten
+295 Prüfungen der statischen CSS-Auslieferung und 68 zu Critical CSS.
+Änderte ein Plugin die Zieladresse schon in `style_loader_src`, konnte
+Skye zuvor die ursprüngliche Datei einbetten oder die Ersatzdatei
+vorladen. Beide Fälle erhalten jetzt den [gefilterten Link](website-delivery.md).
+Die Gegenproben umfassen geänderte Medienbedingungen und Versionen sowie
+die festgelegte CDN-Zuordnung.
+
+Auf 7.2 bestanden die sechs Sidebar-Prüfungen und 44 Prüfungen ohne
+aktives Classic-Editor-Plugin. Nach Aktivierung von Classic Editor 1.7.0
+mit abweichenden Einstellungen bestanden 46 Prüfungen. Der
+[Updatewächter](../tools/update-guard/README.md) durchlief 193 Prüfungen
+mit WP-CLI 2.12.0 und einem synthetischen Plugin. Die zwei normalen
+Updatemeldungen blieben im Protokoll sichtbar. Die vom Test ermittelten
+Prüfsummen des WordPress-Kerns blieben unverändert.
+
+Yoast SEO 28.8 bestand auf 7.2 die Bildprüfung, sechs Sprachfälle und
+sieben gespeicherte Übersichten. Chromium öffnete zwei Seiten im Classic
+Editor pro Cachemodus und wartete auf Yoasts eigene Analyse. In den
+Vorläufen mit 7.1.4 gab es je einen Timeout beim Login und beim Aufruf des
+Editors. Der unveränderte Test bestand anschliessend auf 7.1.4 und 7.2.
+Die Ursache der beiden Timeouts blieb offen.
+
+In einer separaten Installation mit WordPress 7.2, Polylang 3.9.3 und
+Yoast SEO 28.8 wurde der [Bildtest](../tests/yoast-social-images.php)
+mit einem französischen Aufruf nach dem Permalinkwechsel wiederholt.
+Für den zusätzlichen lokalen Versuch war die Prüffunktion über
+`pll_home_url_white_list` als Verbraucher eingetragen. Im neuen Request
+lieferte Polylang `/fr/`. Die Uploads blieben unter `/wp-content/`.
+Der native Bildtag behielt den Alternativtext des Anhangs. Das entfernte
+PNG ergab `missing-format` für Open Graph, das aktuelle GIF `current`
+für Twitter. Dieser Zusatzversuch gehört nicht zur CI. Die Bildmotive
+und die Ausgabe von `og:image:alt` sind je Projekt zu prüfen.
+
+Der [Polylang-Vergleich](testing-setup.md#wordpress-mit-polylang) auf 7.2
+bestätigte bei unveränderter Menüausgabe 18 SQL-Abfragen im regulären
+Lauf und acht nach frühem Vorladen. Die reine ID-Abfrage stieg dagegen
+von einer auf drei Abfragen. Deshalb aktiviert Skye das Vorladen nicht
+pauschal.
+
+### Build und Prüfkonfiguration
+
+Node 14.21.3 und npm 6.14.18 erzeugten 31 Assets. Die 59 Tests unter
+Node 24.24.0 bestanden in der Reihenfolge des Workflows. In einem ersten
+parallelen Lauf überschritt die Watch-Prüfung ihr Zeitlimit. Sie bestand
+einzeln und in der regulären Reihenfolge ohne längeres Zeitlimit.
+Der [Export](release.md#lokaler-export) verweigerte ein älteres, formal
+gültiges Manifest mit abweichender Primärfarbe.
+
+Architekturprüfung und PHP-Lint erfassten 133 Dateien. PHP-CS-Fixer
+3.95.27 prüfte die 132 Dateien seiner regulären Auswahl und separat die
+ausgelassene Punktdatei `.php-cs-fixer.dist.php`. Beide Läufe meldeten
+keinen Korrekturbedarf. Der Hinweis zum fehlenden Composer-Manifest im
+Theme-Stamm blieb sichtbar. Die Werkzeuge verwenden ihr eigenes Manifest
+unter `tools/coding-standards/`. Es kamen keine Unterdrückungen hinzu.
+Die Assetprüfung erfasste 30 JavaScript- und 18 Stylesheet-Quellen.
+
+`actionlint` 1.7.11 und `bash -n` prüften die Workflowdatei und ihre
+Shellschritte. Das Setup lehnte `latest`, Yoast 28.8 mit WordPress 6.8.12
+und die Wiederverwendung des 7.1.4-Verzeichnisses für 7.2 ab.
+Die lokale Prüfung umfasst keine GitHub-Actions-Läufe, PHP 8.4 oder 8.5,
+physischen Mobilgeräte oder Kundeninstallationen.
+
 ## Crawler und Formulartexte
 
-Am 26.12.2026 bestanden die 46 [Offlineprüfungen](../tools/test-audit-crawlers.py)
+Am 26.12.2026 bestanden die 48 [Offlineprüfungen](../tools/test-audit-crawlers.py)
 mit Python 3.9.6, 3.10.18, 3.14.8 und 3.15.0. Der Test für abgewiesene
 Weiterleitungen übergibt einen lesbaren Antwortstrom und kontrolliert
 dessen Schliessung. Unter 3.9.6 fehlte dieser Strom beim Schliessen des

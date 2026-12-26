@@ -189,6 +189,17 @@ Containerabfrage miss die Breite des Containers, von dem die Regel
 abhängt. Ein geänderter `matchMedia`-Wert allein belegt den sichtbaren
 Menüwechsel nicht. [CSS-Grössencontainer](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/container-type).
 
+Drücke beim Wechsel zurück zur schmalen Ansicht einmal Enter, sobald der
+Menüknopf sichtbar ist. Prüfe, ob der Dialog offen bleibt und der erste
+Menülink den Fokus hat. Im WebKit-Test war der Knopf bei 1199 CSS-Pixeln
+schon bedienbar, während die beim Start registrierte Medienabfrage noch
+den Desktopzustand meldete. Das `change`-Ereignis folgte erst nach dem
+Klick. Der [Controller](../assets/scripts/mobile-navigation.js) liest beim
+Öffnen und beim Zurückgeben des Fokus die aktuelle Breitenabfrage.
+Der registrierte Listener schliesst weiterhin das Menü beim Wechsel zum
+Desktop. Der [Regressionstest](../tests/mobile-navigation.test.cjs) trennt
+die beiden Zeitpunkte gezielt.
+
 Wiederhole den Wechsel auch in WebKit mit offenem Mobilmenü auf Seiten mit
 und ohne Grössencontainer sowie mit Formularen in verschachtelten Templates.
 Kontrolliere beim Umschalten den Fokus und prüfe auf dem Rückweg erneut die
