@@ -1,5 +1,35 @@
 # Tatsächlicher Prüfnachweis
 
+## Crawler und Formulartexte
+
+Am 26.12.2026 bestanden die 46 [Offlineprüfungen](../tools/test-audit-crawlers.py)
+mit Python 3.9.6, 3.10.18, 3.14.8 und 3.15.0. Der Test für abgewiesene
+Weiterleitungen übergibt einen lesbaren Antwortstrom und kontrolliert
+dessen Schliessung. Unter 3.9.6 fehlte dieser Strom beim Schliessen des
+ursprünglichen Testfehlers. Die Weiterleitungsregeln blieben unverändert.
+
+Auf einer isolierten WordPress-7.1.4-Installation mit PHP 8.3.37 und
+Gravity Forms 3.3.0 erzeugte ein [temporäres Formular](https://docs.gravityforms.com/creating-forms-with-the-gfapi/)
+sechs HTML-Ausgaben. Beim ersten CLI-Versuch fehlte `HTTP_HOST`. Gravity Forms
+meldete dafür einen leeren Pfad bei `basename()`. Mit vollständiger lokaler
+Request-Adresse liefen alle sechs Ausgaben ohne Meldung. Das Originalplugin
+blieb unverändert. Es wurde kein Formular abgesendet.
+
+In Chrome 159.0.8154.113 auf macOS 14.8.3 bei deaktiviertem JavaScript war
+der Honeypot ohne Styles sichtbar. Mit `gravity-forms-theme-foundation.min.css`
+hatten Feldhülle und Eingabe in allen sechs Ausgaben bei 390 und 1440 CSS-Pixeln
+keine Anzeigefläche. Das normale Label blieb sichtbar. Die Messung gilt
+für diese lokale Einbettung.
+
+Der [Crawler](crawler-audit.md#rohtext-und-redaktioneller-vergleich) las die
+Ausgaben über Loopback mit seinen sechs Profilen. Der Rohvergleich erkannte
+in allen Versuchen Unterschiede. Mit der bestätigten Feld-ID stimmten die
+redaktionellen Texte überein. Ohne diese Angabe oder nach Änderung eines
+regulären Labels wichen sie ab. Ein nur für Googlebot gesetzter
+`index`-Header bei allgemeinem `noindex` führte genau für dieses Profil
+zum Fehler und zum Endstatus 1. Die CI ruft nur die Offlineprüfungen auf.
+Der lokale HTTP-Vergleich mit Originalausgaben lief separat.
+
 ## Gemeinsame Social-Bilder auf übersetzten Seiten
 
 Am 26.12.2026 scheiterte die [Bildprüfung](../tests/yoast-social-images.php)
