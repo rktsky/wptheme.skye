@@ -70,11 +70,23 @@ Protokolliere für beide Aufrufe, welche CSS-Dateien aus dem Browsercache kommen
 und welche der Browser revalidiert. Erfasse die übertragenen Bytes für HTML und
 CSS. Eingebettetes CSS zählt zum HTML-Transfer.
 
-Vergleiche Zeitpunkt und Darstellung beim ersten sichtbaren Inhalt sowie das
-vollständig formatierte Formular. Prüfe, ob beide Abläufe bedienbar bleiben.
-Gemeinsam genutzte Formularstyles können beim erneuten Aufruf bereits im Cache
-liegen und den ersten Aufruf trotzdem verzögern. Entscheide pro Route anhand
-beider Messreihen über externe, eingebettete oder verzögert geladene Styles.
+Um eine [vollständige Einbettung](website-delivery.md#vollständige-stylesheets-einbetten)
+zu beurteilen, ändere nur die Auslieferung eines Handles. Verwende dieselbe
+Quelldatei mit identischem Inhaltshash. Vergleiche den nativen Link mit
+dem eingebetteten Style und prüfe dabei Medienbedingung, Reihenfolge und
+aufgelöste Schrift- und Bildadressen. Ein früherer Filter kann bewirken,
+dass Skye in beiden Varianten den Link erhält.
+
+Wiederhole den Vergleich in wechselnder Reihenfolge. Halte pro Aufruf
+[First Contentful Paint](https://developer.chrome.com/docs/lighthouse/performance/first-contentful-paint),
+[Largest Contentful Paint](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-largest-contentful-paint)
+mit dem jeweiligen Element und [Speed Index](https://developer.chrome.com/docs/lighthouse/performance/speed-index)
+zusammen mit der Netzwerkspur fest. Auch mit einer Anfrage weniger kann
+der erste sichtbare Inhalt später erscheinen. Prüfe beim
+[Formular](forms-native-contracts.md#erste-formularausgabe-und-css) die
+erste Darstellung, abhängige Felder, Validierungsfehler und die Korrektur.
+Behalte den nativen Link, wenn der Vergleich für die Route keinen
+verlässlichen Vorteil der Einbettung zeigt.
 [HTTP-Cache](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching) ·
 [Playwright-Routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route).
 
@@ -236,6 +248,36 @@ Der Build darf Free-Glyphen aus der installierten Originalbibliothek anhand ausd
 
 Font-Preloads kommen ausschliesslich aus tatsächlich veröffentlichten konfigurierten eigenen WOFF2-Dateien. Im passenden Critical-Pfad dürfen nur exakt eigene unveränderte Hinweise einmal am Body-Anfang statt im Head erscheinen; Kollisionen und fremde Attribute bleiben nativ. Keine feste Volksgarage-Schriftliste und keine künstliche Zeitverzögerung. Bildhinweise können über `skye_preload_resources` auf den tatsächlichen gewählten Attachment-/Format-/Sizes-Vertrag abgebildet werden. Responsive Hinweise ohne redundante Fallback-Href verhindern einen doppelten Download in älteren Preload-Parsern. Es gibt keine allgemeine Hero-Heuristik, die beliebige Inhalte als geprüft erklärt.
 
+### Zeichenabdeckung lokaler Schriften
+
+Skye verwendet für Text standardmässig Systemschriften. Wenn ein Projekt
+eigene WOFF2-Dateien aufteilt, gehört die Zeichenauswahl in dessen Generator.
+Vergleiche für jeden Schriftschnitt die [Zeichentabelle der Datei](https://learn.microsoft.com/en-us/typography/opentype/spec/cmap)
+mit den [`unicode-range`-Angaben](https://www.w3.org/TR/css-fonts-4/#unicode-range-desc)
+im ausgelieferten CSS. Ein zu weit gefasster Bereich kann einen Download
+auslösen, obwohl die Datei das benötigte Zeichen gar nicht enthält.
+
+- Prüfe reale Inhalte einschliesslich Bildnachweisen, Zahlen mit Einheiten,
+  bedingten Trennstrichen, kombinierten Akzenten und Symbolen aus
+  Pseudoelementen. Berücksichtige auch geöffnete Formulare und Fehlermeldungen.
+- Nimm häufig benötigte, tatsächlich vorhandene Zeichen in die Teilmenge auf.
+  Behalte die vollständige Schrift für weitere unterstützte Zeichen.
+  Prüfe bei fehlenden Zeichen die bisher verwendete Ersatzschrift. Leite
+  aus einer einzelnen Schrift keine Ausschlussliste für andere Projekte ab.
+- Gleiche die erzeugten Dateien und Regeln mit der Ausgabe nach Projektfiltern
+  ab. Kontrolliere die [Preloads](website-delivery.md#font-hints) separat.
+  Ein vorab angeforderter vollständiger Schriftschnitt kann den Spareffekt
+  der Teilmenge aufheben.
+- Öffne die betroffenen URLs mit leerem Browsercache in Chrome und WebKit.
+  Vergleiche pro Schriftschnitt die angeforderten Dateien, übertragenen Bytes,
+  Umbrüche und Textmasse mit der bisherigen Ausgabe. Prüfe auch einen Text,
+  der die vollständige Schrift benötigt, sowie Vorschau und angemeldete Ansicht.
+
+Der [Build-Test](../tests/build.test.mjs) prüft in Haupt-, Mobile- und
+Critical-CSS die Zuordnung der Bereiche zu den Dateien mit Inhaltshash.
+Die [Browsergegenprobe](testing.md#schriftdateien-und-zeichenbereiche)
+prüft gesondert, welche Dateien ein konkreter Text anfordert.
+
 ## Optionszugriffe und Datenbankabfragen
 
 Zähle `get_option()`-Aufrufe je Optionsname und ausgeführte SQL-Abfragen
@@ -354,6 +396,35 @@ Räume auch nach einem Fehler nur die eigenen Testschlüssel auf.
 [WordPress-Cache-API](https://developer.wordpress.org/reference/functions/wp_cache_get/) ·
 [Speichern](https://developer.wordpress.org/reference/functions/wp_cache_set/) ·
 [Gezieltes Löschen](https://developer.wordpress.org/reference/functions/wp_cache_delete/).
+
+## Messwerte je Lauf
+
+Ordne jede Messung der tatsächlichen URL, dem Build und dem Zeitpunkt mit
+Zeitzone zu. Halte Profil, Gerät oder Emulation, Browser- und Werkzeugversion,
+Netzstandort und Cachezustand fest. Bewahre die Einzelwerte samt Ausfällen
+auf. Vergleiche Median und Spannweite nur innerhalb derselben Messreihe.
+
+| Messung | Nachweis |
+| --- | --- |
+| Lokales Lighthouse | Bericht mit Drosselung, Punktzahl, FCP, LCP und Speed Index in Millisekunden. Den Browserablauf mit Netzwerkspur gesondert kennzeichnen. |
+| Öffentlicher Prüfdienst | Je Dienst und Gerät den Testlink, Messzeitpunkt und tatsächlichen Wert festhalten. Bei [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/reference/pagespeedapi/runpagespeed) den einzelnen Lighthouse-Lauf von aggregierten Felddaten trennen. |
+| PHP-FPM | Aufruf zuordnen und den [Cachezustand](#php-fpm-und-cachevergleich) in diesem Request belegen. Beginn, Ende und Dauer des Messfensters angeben. Arbeit nach Beginn von `shutdown` separat ausweisen. |
+| Datenbank | [Gesamtzahl der Abfragen](https://developer.wordpress.org/reference/functions/get_num_queries/) und Zahl der [zeitlich erfassten Abfragen](https://developer.wordpress.org/reference/hooks/log_query_custom_data/) mit deren summierter Dauer festhalten. Frühe Abfragen können ausserhalb der Messung liegen. Keine Abfragetexte oder Anfragedaten speichern. |
+
+Prüfe Zeitgrenzen am ungerundeten
+[`numericValue` mit der zugehörigen Einheit](https://github.com/GoogleChrome/lighthouse/blob/main/types/lhr/audit-result.d.ts)
+des jeweiligen Audits. Bei einer Vorgabe von höchstens 1,2 s entscheidet
+für den mobilen Speed Index der Vergleich mit 1200 ms. Eine Anzeige von
+«1,2 s» oder eine [Punktzahl von 100](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring)
+allein lässt diese Frage offen.
+
+Bei stark streuenden Zeiten miss im selben Zeitfenster vom Webserver aus
+und über einen zweiten Netzstandort. Verwende eine unveränderte Kontrollseite.
+Vergleiche die Zeit bis zum ersten Byte mit der FPM-Messung nur für die
+zugehörige Anfrage. Eine stabile Servermessung erklärt die Ursache einer
+externen Verzögerung noch nicht. Liegt ein Prüfdienstlauf ausserhalb des
+belegten Fensters ohne Redis, führe ihn separat und bestätige die
+wiederhergestellte Persistenz.
 
 ## Messstand und Grenzen
 

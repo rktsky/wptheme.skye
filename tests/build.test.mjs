@@ -204,7 +204,22 @@ test('clean locked assets, failed source and source-watch recovery preserve immu
 		const initialConfig = JSON.parse(await fs.readFile(initialConfigFile, 'utf8'));
 		initialConfig.performance.icons = ['solid/arrow-right'];
 		await fs.writeFile(initialConfigFile, JSON.stringify(initialConfig));
+		// Supply two real WOFF2 files only in the project fixture. The starter uses system fonts.
+		const source = path.join(fixture, 'assets/styles/main.scss');
+		const faces = [
+			['fa-solid-900', 'U+2190-2195,U+21BA-21BB'],
+			['fa-regular-400', 'U+2600,U+2665'],
+		];
+		const expectedFaces = [];
+		for (const [file, range] of faces) {
+			const bytes = await fs.readFile(path.join(fixture, 'node_modules/@fortawesome/fontawesome-free/webfonts', file + '.woff2'));
+			const hash = crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+			expectedFaces.push([`fonts/${file}-fixture-${hash}.woff2`, range]);
+			await fs.writeFile(path.join(fixture, 'assets/fonts', file + '-fixture.woff2'), bytes);
+			await fs.appendFile(source, `\n@font-face { font-family: SkyeProbe; src: url("../fonts/${file}-fixture.woff2"); unicode-range: ${range}; }\n`);
+		}
 		const manifest = await build(fixture);
+		assert.deepEqual(manifest._performance.fonts, initialConfig.performance.fonts, 'Local declarations add no implicit preload.');
 		assert.equal(manifest._performance.version, 1);
 		assert.deepEqual(manifest._branding, {version:1,colors:{primary:'#3b9280',secondary:'#bc974e',background:'#ffffff',text:'#24231d'}});
 		assert.match(manifest['backend.css'], /^styles\/backend-[a-f0-9]{16}\.css$/);
@@ -229,14 +244,22 @@ test('clean locked assets, failed source and source-watch recovery preserve immu
 		const expectedLayers = ['colors','config','root','reboot','layout','content','forms','components','custom','helpers','utilities'];
 		for (const name of ['main.css', 'main-mobile.css', 'main-critical.css']) {
 			const layers = new Set();
-			postcss.parse(await fs.readFile(path.join(fixture, 'dist', manifest[name]), 'utf8')).walkAtRules('layer', rule => {
+			const css = postcss.parse(await fs.readFile(path.join(fixture, 'dist', manifest[name]), 'utf8'));
+			const prefix = name === 'main-critical.css' ? '__SKYE_THEME_DIST__' : '..';
+			const emitted = [];
+			css.walkAtRules('font-face', rule => {
+				const face = Object.fromEntries(rule.nodes.map(node => [node.prop, node.value]));
+				if (face['font-family'] === 'SkyeProbe') emitted.push([face.src, face['unicode-range']]);
+			});
+			assert.deepEqual(emitted, expectedFaces.map(([asset, range]) => [`url(${prefix}/${asset})`, range]),
+				name + ' keeps the project ranges paired with their own versioned files.');
+			css.walkAtRules('layer', rule => {
 				if (rule.parent.type !== 'root') return;
 				for (const layer of rule.params.split(',').map(value => value.trim()).filter(Boolean)) layers.add(layer);
 			});
 			assert.deepEqual([...layers], expectedLayers, 'Final CSS preserves effective first-definition layer order: ' + name);
 		}
 		const before = await fs.readFile(path.join(fixture,'dist/assets.json'), 'utf8');
-		const source = path.join(fixture, 'assets/styles/main.scss');
 		const original = await fs.readFile(source, 'utf8');
 		await fs.writeFile(source, original + '\n.invalid {');
 		await assert.rejects(build(fixture));

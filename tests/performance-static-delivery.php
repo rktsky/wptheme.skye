@@ -388,18 +388,27 @@ namespace {
 		$css_file = $cache_directory . '/style-' . hash( 'sha256', $rebased ) . '.css';
 		file_put_contents( $css_file, 'corrupt' );
 		perf_check( LocalAssets::inline_css( $source ) === $rebased && file_get_contents( $css_file ) === $rebased, 'Hash mismatch repairs only the owned derivative, never the source.' );
-		$GLOBALS['wp_styles'] = new WP_Styles();
-		wp_styles()->base_url = 'https://example.test';
-		wp_enqueue_style( 'delivery-css', $source['url'], array(), null, 'print' );
-		wp_add_inline_style( 'delivery-css', '.native-after{color:blue}' );
 		$GLOBALS['delivery_style_plan'] = array( 'delivery-css' => array( 'url' => $source['url'], 'version' => null, 'dependencies' => array() ) );
 		add_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
-		ob_start();
-		wp_styles()->do_items();
-		$output = ob_get_clean();
+		$output = delivery_print_stylesheet( $source['url'] );
 		perf_check( ! str_contains( $output, '<link' ) && str_contains( $output, 'media="print"' ) && str_contains( $output, '.native-after{color:blue}' ), 'Actual Core serializer retains native media and separate inline-after CSS.' );
-		$native_tag = '<link rel="stylesheet" id="delivery-css-css" href="' . $source['url'] . '" integrity="sha256-unknown" media="print">';
-		perf_check( $observer->inline_style( $native_tag, 'delivery-css', $source['url'], 'print' ) === $native_tag, 'Foreign integrity or CSP-related attributes restore the unchanged native link.' );
+		add_filter( 'style_loader_tag', 'delivery_change_media' );
+		remove_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
+		$filtered = delivery_print_stylesheet( $source['url'] );
+		add_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
+		perf_check( str_contains( $filtered, 'media="screen"' ) && delivery_print_stylesheet( $source['url'] ) === $filtered, 'An earlier filter can change a print stylesheet to screen without Skye restoring print.' );
+		remove_filter( 'style_loader_tag', 'delivery_change_media' );
+		perf_check( delivery_print_stylesheet( $source['url'] ) === $output, 'Removing the earlier filter restores the original inline plan and Core rules.' );
+		$native_tag = '<link rel="stylesheet" id="delivery-css-css" href="' . $source['url'] . '" media="print">';
+		foreach ( array(
+			str_replace( ' media="print"', '', $native_tag ),
+			str_replace( '<link ', '<link type="text/plain" ', $native_tag ),
+			str_replace( '<link ', '<link integrity="sha256-unknown" ', $native_tag ),
+			'<!-- external rule -->' . $native_tag,
+			$native_tag . '<link',
+		) as $filtered_link ) {
+			perf_check( $observer->inline_style( $filtered_link, 'delivery-css', $source['url'], 'print' ) === $filtered_link, 'Keep a filtered link intact instead of embedding it: ' . $filtered_link );
+		}
 		$settings = new DeliverySettings();
 		$url = 'https://example.test/wp-content/uploads/photo.webp';
 		perf_check( $settings->map( $url ) === $url, 'CDN defaults to disabled.' );
@@ -473,6 +482,37 @@ namespace {
 	} finally {
 		perf_remove( $GLOBALS['delivery_fixture'] );
 	}
+	/**
+	 * Rebuild the style queue so the native serializer runs for each filter combination.
+	 *
+	 * @since 2026-12-26
+	 * @param string $url Local fixture stylesheet URL.
+	 * @return string Serialized link or complete inline sheet followed by Core's own rules.
+	 */
+	function delivery_print_stylesheet( $url ) {
+		$GLOBALS['wp_styles'] = new WP_Styles();
+		wp_styles()->base_url = 'https://example.test';
+		wp_enqueue_style( 'delivery-css', $url, array(), null, 'print' );
+		wp_add_inline_style( 'delivery-css', '.native-after{color:blue}' );
+		ob_start();
+		wp_styles()->do_items();
+		return ob_get_clean();
+	}
+
+	/**
+	 * Change only the serialized media attribute before Skye sees the native link.
+	 *
+	 * @since 2026-12-26
+	 * @param string $tag Original stylesheet link.
+	 * @return string Screen link with the registration still set to print.
+	 */
+	function delivery_change_media( $tag ) {
+		$link = new WP_HTML_Tag_Processor( $tag );
+		$link->next_tag( 'LINK' );
+		$link->set_attribute( 'media', 'screen' );
+		return $link->get_updated_html();
+	}
+
 	/** Supply the explicit fixture stylesheet boundary to the real extension hook. @since 3.1.0 @param mixed $previous Earlier plan. @return mixed Fixture plan. */
 	function delivery_style_plan( $previous ) {
 		return $GLOBALS['delivery_style_plan'] ?? $previous;

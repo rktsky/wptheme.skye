@@ -90,8 +90,19 @@ $critical->enqueue();
 perf_check( wp_script_is( 'skye/css-loader', 'enqueued' ), 'A matching explicit native contract installs the bounded real loader.' );
 perf_check( wp_styles()->registered['skye/css-mobile']->src === false, 'The mobile handle aliases the complete selected stylesheet.' );
 perf_check( wp_styles()->registered['skye/css-mobile']->deps === array( 'skye/css' ), 'The alias preserves native dependency resolution with one download.' );
-$foreign_tag = '<link rel="stylesheet" id="skye-css-css" href="https://example.test/own.css" media="all" integrity="foreign" />';
-perf_check( $critical->style_tag( $foreign_tag, 'skye/css', 'https://example.test/own.css', 'all' ) === $foreign_tag, 'Foreign tag-level delivery attributes retain ordinary blocking semantics.' );
+$href = wp_styles()->registered['skye/css']->src;
+$link = '<link rel="stylesheet" id="skye/css-css" href="' . $href . '" media="all" />';
+perf_check( str_contains( $critical->style_tag( $link, 'skye/css', $href, 'all' ), '<noscript>' ), 'The unmodified link qualifies for progressive delivery.' );
+foreach ( array(
+	str_replace( 'media="all"', 'media="print"', $link ),
+	str_replace( 'id="skye/css-css"', 'id="other-css"', $link ),
+	str_replace( '<link ', '<link integrity="foreign" ', $link ),
+	str_replace( '<link ', '<link type="text/plain" ', $link ),
+	'<noscript>' . $link . '</noscript>',
+	$link . '<!-- preserved by an earlier filter -->',
+) as $filtered_link ) {
+	perf_check( $critical->style_tag( $filtered_link, 'skye/css', $href, 'all' ) === $filtered_link, 'A modified stylesheet must not become a preload: ' . $filtered_link );
+}
 $html = perf_style_output();
 $parser = new WP_HTML_Tag_Processor( $html );
 $preloads = $fallbacks = 0;

@@ -127,6 +127,42 @@ class Performance {
 	}
 
 	/**
+	 * Accept a single Core stylesheet link before changing its delivery.
+	 *
+	 * A previous style_loader_tag filter can edit the HTML without updating the
+	 * remaining hook arguments. Preserve its output if the target or application
+	 * conditions changed, or if converting the link could discard adjacent markup.
+	 *
+	 * @since 2026-12-26
+	 * @param string $tag Filtered stylesheet markup.
+	 * @param string $handle Registered stylesheet handle.
+	 * @param string $href URL supplied by Core.
+	 * @param string $media Media condition supplied by Core.
+	 * @return \WP_HTML_Tag_Processor|null Parser positioned on the link, or null to retain the input.
+	 */
+	public static function stylesheet_link( $tag, $handle, $href, $media ) {
+		if ( ! class_exists( '\WP_HTML_Tag_Processor' ) || ! is_string( $tag ) ) {
+			return null;
+		}
+		$link = new \WP_HTML_Tag_Processor( trim( $tag, " \t\r\n\f" ) );
+		if ( ! $link->next_token() || $link->get_tag() !== 'LINK' || $link->is_tag_closer() ||
+			$link->get_attribute( 'rel' ) !== 'stylesheet' || $link->get_attribute( 'id' ) !== $handle . '-css' ||
+			$link->get_attribute( 'href' ) !== $href || $link->get_attribute( 'media' ) !== $media ||
+			! in_array( $link->get_attribute( 'type' ), array( null, 'text/css' ), true ) ) {
+			return null;
+		}
+		$names = $link->get_attribute_names_with_prefix( '' );
+		if ( ! is_array( $names ) || array_diff( $names, array( 'id', 'rel', 'href', 'media', 'type' ) ) ) {
+			return null;
+		}
+		if ( ! $link->set_bookmark( 'stylesheet' ) || $link->next_token() || $link->paused_at_incomplete_token() ||
+			! $link->seek( 'stylesheet' ) ) {
+			return null;
+		}
+		return $link;
+	}
+
+	/**
 	 * Limit the empty-file optimization to ordinary anonymous frontend delivery.
 	 *
 	 * Editor, authenticated, preview, protected, API and submission contexts keep

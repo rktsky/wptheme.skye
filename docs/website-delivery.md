@@ -73,8 +73,18 @@ escaped Funktionen oder URLs, `image()`, fehlerhafte Kommentare/Strings und
 HTML-Schliesstokens sind nicht unterstützt und behalten den ursprünglichen
 Link. Fremde Linkattribute, SRI, alternative/bedingte/RTL-Varianten und bereits
 veränderte native Tags behalten ebenfalls den Link. Die vorhandene
-CriticalStyles-Auslieferung hat Vorrang: ein von ihr bereits veränderter Link
-entspricht diesem strengeren Vertrag nicht.
+CriticalStyles-Auslieferung hat Vorrang. Ein bereits erzeugter Preload mit
+seinem `noscript`-Link bleibt unverändert.
+
+Beide Wege prüfen den Link nach den früheren
+[`style_loader_tag`-Filtern](https://developer.wordpress.org/reference/hooks/style_loader_tag/).
+Ein Filter kann beispielsweise `media="print"` in `media="screen"` ändern.
+WordPress übergibt den nächsten Filtern weiterhin den ursprünglichen
+Medienwert. Skye belässt den geänderten Link an seiner Stelle. Das gilt
+auch bei fehlender Medienbedingung, abweichender ID, URL oder anderem
+Dateityp sowie bei zusätzlichem Markup. Vergleiche bei der
+[CSS-Abnahme](performance.md#css-beim-ersten-und-erneuten-aufruf) den
+tatsächlich ausgegebenen Link und die wirksamen Regeln im Browser.
 
 Die Quellen werden ausschliesslich über native lokale Theme-, Plugin-, Includes-
 und Content-Wurzeln aufgelöst. Es gibt keinen externen Download. Einzelquellen
@@ -109,6 +119,10 @@ Eine zusätzliche fremde Eigenschaft oder Same-URL-Kollision behält den
 ursprünglichen Head-Hint. Speicherung und Ausgabe sind an die exakte native
 Style-Registrierung gebunden; Ausgabe erfolgt einmal über `wp_body_open` und
 die vorhandene Font-Komponente. Das Projekt muss diesen nativen Hook aufrufen.
+
+Eine `@font-face`-Regel erzeugt keinen automatischen Preload. Prüfe bei
+lokalen Teilmengen die [Zeichenabdeckung](performance.md#zeichenabdeckung-lokaler-schriften)
+und die tatsächlichen Abrufe mit den geplanten Ladehinweisen.
 
 ## CDN standardmässig konfigurierbar
 
@@ -176,6 +190,41 @@ Installation durch Administratoren bleibt möglich.
 Ein Theme kann diese vor dem Updatebootstrap benötigte Konfiguration nicht
 zuverlässig selbst setzen. Skye zeigt deshalb ihren tatsächlichen Status in
 der Einstellungsseite, bearbeitet aber weder wp-config.php noch Coredateien.
+
+## Gefilterte Stylesheets
+
+Am 26.12.2026 auf dem Stand von `e8bf575` stellte Skye beim Einbetten die
+Druckbedingung einer zuvor auf Bildschirm umgestellten Datei wieder her.
+Bei der verzögerten Ausgabe wandelte es auch einen Link mit fremder ID
+in einen Preload um. Beide Gegenproben scheiterten mit WordPress 6.8.12
+und 7.1.4. Die gemeinsame Prüfung verwendet die
+[native Linkausgabe](https://developer.wordpress.org/reference/classes/wp_styles/do_item/)
+und liest mit der HTML-API die
+[Attribute](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/get_attribute/)
+und [angrenzenden Inhalte](https://developer.wordpress.org/reference/classes/wp_html_tag_processor/next_token/).
+
+Nach der Korrektur bestanden pro WordPress-Version die 285 Prüfungen der
+[statischen Auslieferung](../tests/performance-static-delivery.php) und
+die 67 Prüfungen für [Critical CSS](../tests/performance-critical.php).
+Mit PHP 8.3.37 liefen jeweils alle 25 PHP-Prüfprozesse durch. Die
+Architekturprüfung erfasste 128 Dateien, der Formatter 127 PHP-Dateien.
+Regeln und Ausschlüsse blieben unverändert.
+
+Auf der lokalen WordPress-7.1.4-Installation verglich ein temporärer
+Testfilter die Ausgabe mit und ohne Inline-Freigabe. Unter Linux prüften
+Chromium 156.0.8078.80, Firefox 157.0 und WebKit 27.2 bei 390 und 1440
+CSS-Pixeln je 16 Seitenaufrufe ohne JavaScript. Mit geänderter oder
+entfernter Medienbedingung sowie bei `type="text/plain"` blieb der Link
+identisch. Nur das unveränderte Druckstylesheet wurde bei Freigabe
+eingebettet. Die nachfolgenden WordPress-Regeln blieben wirksam.
+
+Der [Browsertest für Critical CSS](../tests/browser-critical.cjs) bestand
+in denselben Browsern sowie mit Chrome 159.0.8154.113 und Firefox 157.0
+auf macOS 14.8.3. Pro Breite wurde das vollständige Stylesheet einmal
+erfolgreich übertragen. In WebKit brach jeweils ein weiterer Versuch
+vor Freigabe der Antwort ab. Der WebKit-Lauf auf macOS scheiterte beim
+Öffnen der Seite an der Playwright-Einstellung `PushAPIEnabled`.
+Der erfolgreiche WebKit-Nachweis gilt für das Linux-Testabbild.
 
 ## Primärquellen und tatsächliche Prüfung
 
