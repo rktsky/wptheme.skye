@@ -103,9 +103,9 @@ jobs:
           - php: '8.4'
             wordpress: '6.8.12'
           - php: '8.3'
-            wordpress: '7.1.4'
+            wordpress: '7.2'
           - php: '8.5'
-            wordpress: '7.1.4'
+            wordpress: '7.2'
     env:
       SKYE_PHP_BINARY: php
       SKYE_SITE_ROOT: ${{ github.workspace }}/.git/runtime/site/wordpress
@@ -215,7 +215,7 @@ jobs:
           bash tools/testing/browser-dependencies.sh "$RUNNER_TEMP/skye-playwright/node_modules/playwright/cli.js" '${{ matrix.browser }}'
           node "$RUNNER_TEMP/skye-playwright/node_modules/playwright/cli.js" install '${{ matrix.browser }}'
       - name: Prepare the native SQLite site
-        run: python3 tools/testing/setup-site.py --root .git/runtime/site --wordpress-version 7.1.4 --php-binary php
+        run: python3 tools/testing/setup-site.py --root .git/runtime/site --php-binary php
       - name: Check pages, navigation, native fallback and critical delivery
         run: |
           php -S 127.0.0.1:8973 -t "$SKYE_SITE_ROOT" tests/server.php > .git/runtime/browser-server.log 2>&1 &
@@ -237,6 +237,10 @@ jobs:
           node tests/browser.cjs
           node tests/browser-branding.cjs
           node tests/browser-critical.cjs
+          if [ -s .git/runtime/site/debug.log ]; then
+            echo "::error title=WordPress fixture::PHP wrote diagnostics during the isolated browser checks. Inspect the local fixture debug.log."
+            exit 1
+          fi
       - name: Check Yoast SEO in the Classic Editor, page head and REST API
         if: matrix.browser == 'chromium'
         env:

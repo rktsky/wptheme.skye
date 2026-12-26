@@ -20,7 +20,9 @@ import tempfile
 import urllib.request
 import zipfile
 
+DEFAULT_WORDPRESS = "7.2"
 WORDPRESS = {
+    DEFAULT_WORDPRESS: "acacf7a3a824549863e0815ad0f6b2733af8e57483957d44144bf1ba0fa8fc40",
     "7.1.4": "881e53a4681ff2cd911651b11cccdede5ae477ddf0765af5d6a1a8b219a1d835",
     "6.8.12": "4bdd6bef38ac46f80acc0d3bf686d96708b5a44dab6bb66a0c97d3c3d740371e",
 }
@@ -207,10 +209,10 @@ def main() -> None:
     runtime = repository / ".git" / "runtime"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=runtime / "site", help="Empty/owned fixture directory beneath this checkout's .git/runtime.")
-    parser.add_argument("--wordpress-version", choices=tuple(WORDPRESS), default="7.1.4")
+    parser.add_argument("--wordpress-version", choices=tuple(WORDPRESS), default=DEFAULT_WORDPRESS)
     parser.add_argument("--php-binary", default=os.environ.get("SKYE_PHP_BINARY", "php"))
     parser.add_argument("--classic-editor", action="store_true", help="Install original Classic Editor 1.7.0, leaving it inactive for the first test phase.")
-    parser.add_argument("--yoast", action="store_true", help="Prepare a separate WordPress 7.1.4 fixture with Yoast SEO 28.8 active.")
+    parser.add_argument("--yoast", action="store_true", help="Prepare a separate fixture with Yoast SEO 28.8 active on a supported WordPress version.")
     parser.add_argument("--fixture-output", type=Path, default=runtime / "site-fixture.json")
     args = parser.parse_args()
     if not (repository / ".git").is_dir() or (repository / ".git").is_symlink():
@@ -235,7 +237,7 @@ def main() -> None:
                 raise RuntimeError("Existing fixture ownership/version does not match; choose a fresh runtime root.")
         elif any(root.iterdir()):
             raise RuntimeError("Existing directory is not an owned Skye fixture; nothing was replaced.")
-    if args.yoast and args.wordpress_version != "7.1.4":
+    if args.yoast and tuple(map(int, args.wordpress_version.split(".")[:2])) < (7, 0):
         raise RuntimeError("Yoast SEO 28.8 requires WordPress 7.0 or later.")
     if marker.exists() and args.yoast != bool(state.get("yoast")):
         raise RuntimeError("Use a separate fixture root for checks with and without Yoast SEO.")

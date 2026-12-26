@@ -21,7 +21,7 @@ def main():
     """Give each arm its own PHP process and include the cost of warming the cache."""
     setup = runpy.run_path(str(SETUP))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wordpress-version", choices=tuple(setup["WORDPRESS"]), default="7.1.4")
+    parser.add_argument("--wordpress-version", choices=tuple(setup["WORDPRESS"]), default=setup["DEFAULT_WORDPRESS"])
     args = parser.parse_args()
     php = os.environ.get("SKYE_PHP_BINARY", "php")
     if not RUNTIME.parent.is_dir() or RUNTIME.parent.is_symlink() or RUNTIME.is_symlink():
