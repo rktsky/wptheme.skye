@@ -58,6 +58,18 @@ function perf_style_output() {
 }
 
 /**
+ * Replace only the full CSS request before Core serializes the final link.
+ *
+ * @since 2026-12-26
+ * @param string $url Current native source.
+ * @param string $handle Native stylesheet handle.
+ * @return string Different file for the selected style, otherwise the original source.
+ */
+function perf_replace_stylesheet( $url, $handle ) {
+	return 'skye/css' === $handle ? 'https://example.test/alternative.css' : $url;
+}
+
+/**
  * Detach one tested observer so subsequent request fixtures cannot share instance state.
  *
  * @since 3.0.0
@@ -83,6 +95,15 @@ perf_check( wp_styles()->registered['skye/css']->src === $originals['skye/css']-
 perf_detach( $critical );
 add_filter( 'skye_icon_subset_complete', '__return_true' );
 add_filter( 'skye_critical_layout', 'perf_layout', 10, 2 );
+
+perf_critical_graph();
+$critical = new CriticalStyles();
+$critical->enqueue();
+add_filter( 'style_loader_src', 'perf_replace_stylesheet', 10, 2 );
+$changed = perf_style_output();
+remove_filter( 'style_loader_src', 'perf_replace_stylesheet' );
+perf_check( substr_count( $changed, 'https://example.test/alternative.css' ) === 1 && ! str_contains( $changed, 'data-skye-after-paint' ), 'A different source selected before serialization keeps its blocking stylesheet.' );
+perf_detach( $critical );
 
 $originals = perf_critical_graph();
 $critical = new CriticalStyles();

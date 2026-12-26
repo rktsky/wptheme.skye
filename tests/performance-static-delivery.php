@@ -399,6 +399,27 @@ namespace {
 		perf_check( str_contains( $filtered, 'media="screen"' ) && delivery_print_stylesheet( $source['url'] ) === $filtered, 'An earlier filter can change a print stylesheet to screen without Skye restoring print.' );
 		remove_filter( 'style_loader_tag', 'delivery_change_media' );
 		perf_check( delivery_print_stylesheet( $source['url'] ) === $output, 'Removing the earlier filter restores the original inline plan and Core rules.' );
+		foreach ( array( false, '1.2.3', '2.0+build' ) as $version ) {
+			$GLOBALS['delivery_style_plan']['delivery-css']['version'] = $version;
+			perf_check( delivery_print_stylesheet( '/child/all.css', $version ) === $output, 'A relative Core source with its native version remains eligible.' );
+		}
+		$GLOBALS['delivery_style_plan']['delivery-css']['version'] = '1.2.3';
+		add_filter( 'style_loader_src', 'delivery_change_source' );
+		foreach ( array(
+			'https://example.test/child/other.css?ver=1.2.3',
+			'https://other.test/child/all.css?ver=1.2.3',
+			$source['url'],
+			$source['url'] . '?ver=1.2.4',
+			$source['url'] . '?theme=dark',
+		) as $delivery_changed_url ) {
+			remove_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
+			$native = delivery_print_stylesheet( $source['url'], '1.2.3' );
+			add_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
+			perf_check( str_contains( $native, $delivery_changed_url ) && delivery_print_stylesheet( $source['url'], '1.2.3' ) === $native, 'Keep a changed Core source and native inline rules: ' . $delivery_changed_url );
+		}
+		remove_filter( 'style_loader_src', 'delivery_change_source' );
+		$GLOBALS['delivery_style_plan']['delivery-css']['version'] = null;
+		perf_check( delivery_print_stylesheet( $source['url'] ) === $output, 'Restoring the original source restores the inline plan.' );
 		$native_tag = '<link rel="stylesheet" id="delivery-css-css" href="' . $source['url'] . '" media="print">';
 		foreach ( array(
 			str_replace( ' media="print"', '', $native_tag ),
@@ -413,6 +434,16 @@ namespace {
 		$url = 'https://example.test/wp-content/uploads/photo.webp';
 		perf_check( $settings->map( $url ) === $url, 'CDN defaults to disabled.' );
 		$GLOBALS['delivery_options'] = array( 'cdn_enabled' => true, 'cdn_url' => 'https://cdn.example.net/assets', 'prefixes' => DeliverySettings::prefixes() );
+		$stylesheet = 'https://example.test/wp-content/uploads/all.css';
+		file_put_contents( $GLOBALS['delivery_fixture'] . '/uploads/all.css', '.cdn-test{color:green}' );
+		$GLOBALS['delivery_style_plan']['delivery-css']['url'] = $stylesheet;
+		$GLOBALS['delivery_style_plan']['delivery-css']['version'] = '1.2.3';
+		remove_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
+		$native = delivery_print_stylesheet( $stylesheet, '1.2.3' );
+		add_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
+		$inline = delivery_print_stylesheet( $stylesheet, '1.2.3' );
+		perf_check( str_contains( $native, 'https://cdn.example.net/assets/wp-content/uploads/all.css?ver=1.2.3' ) && str_contains( $inline, '.cdn-test{color:green}' ) && ! str_contains( $inline, '<link' ), 'The configured CDN still identifies the reviewed local stylesheet after Core adds its version.' );
+		remove_filter( 'skye_inline_stylesheets', 'delivery_style_plan' );
 		$mapped = $settings->map( $url );
 		perf_check( $mapped === 'https://cdn.example.net/assets/wp-content/uploads/photo.webp' && $settings->canonical( $mapped ) === $url, 'Same-origin static mapping supports configured base paths and reversible canonical identity.' );
 		foreach ( array( 'https://foreign.test/wp-content/uploads/photo.webp', 'https://example.test/wp-admin/admin.css', 'https://example.test/wp-content/uploads/../private.js', 'https://example.test/wp-content/uploads/file.php', $url . '?token=secret', $url . '?ver=1&nonce=secret' ) as $bad ) {
@@ -487,16 +518,29 @@ namespace {
 	 *
 	 * @since 2026-12-26
 	 * @param string $url Local fixture stylesheet URL.
+	 * @param string|false|null $version Native explicit, default or absent version.
 	 * @return string Serialized link or complete inline sheet followed by Core's own rules.
 	 */
-	function delivery_print_stylesheet( $url ) {
+	function delivery_print_stylesheet( $url, $version = null ) {
 		$GLOBALS['wp_styles'] = new WP_Styles();
 		wp_styles()->base_url = 'https://example.test';
-		wp_enqueue_style( 'delivery-css', $url, array(), null, 'print' );
+		wp_styles()->default_version = 'fixture';
+		wp_enqueue_style( 'delivery-css', $url, array(), $version, 'print' );
 		wp_add_inline_style( 'delivery-css', '.native-after{color:blue}' );
 		ob_start();
 		wp_styles()->do_items();
 		return ob_get_clean();
+	}
+
+	/**
+	 * Change the request before Core serializes the same URL into both hook arguments.
+	 *
+	 * @since 2026-12-26
+	 * @param string $url Native stylesheet request.
+	 * @return string Replacement URL for the active comparison.
+	 */
+	function delivery_change_source( $url ) {
+		return $GLOBALS['delivery_changed_url'] ?? $url;
 	}
 
 	/**

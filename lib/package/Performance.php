@@ -127,6 +127,40 @@ class Performance {
 	}
 
 	/**
+	 * Bind the final request to the selected source without replaying style_loader_src.
+	 *
+	 * Core passes the already filtered URL to style_loader_tag. Compare the version
+	 * separately so the configured CDN can map a plain file back to its origin.
+	 * Additional query arguments and fragments keep the complete native request.
+	 *
+	 * @since 2026-12-26
+	 * @param string $handle Registered stylesheet handle.
+	 * @param string $href Filtered request URL.
+	 * @param string|null $source Absolute inline plan URL or null for a progressive registration.
+	 * @return bool Whether both the requested file and its version match.
+	 */
+	private static function matches_stylesheet_source( $handle, $href, $source ) {
+		$styles = wp_styles();
+		$item = $styles->registered[$handle] ?? null;
+		if ( ! is_string( $item->src ?? null ) || isset( $styles->args[$handle] ) ||
+			! is_string( $href ) || str_contains( $href, '#' ) ) {
+			return false;
+		}
+		$version = $item->ver === null ? '' : ( $item->ver ?: $styles->default_version );
+		$parts = explode( '?', $href, 2 );
+		if ( $version === '' || $version === null ) {
+			if ( isset( $parts[1] ) ) {
+				return false;
+			}
+		} elseif ( ! is_scalar( $version ) || ! isset( $parts[1] ) || str_contains( $parts[1], '&' ) ||
+			! in_array( $parts[1], array( 'ver=' . $version, 'ver=' . rawurlencode( (string) $version ) ), true ) ) {
+			return false;
+		}
+		$expected = $source ?? $item->src;
+		return $parts[0] === $expected || apply_filters( 'skye_canonical_asset_url', $parts[0] ) === $expected;
+	}
+
+	/**
 	 * Accept a single Core stylesheet link before changing its delivery.
 	 *
 	 * A previous style_loader_tag filter can edit the HTML without updating the
@@ -138,9 +172,10 @@ class Performance {
 	 * @param string $handle Registered stylesheet handle.
 	 * @param string $href URL supplied by Core.
 	 * @param string $media Media condition supplied by Core.
+	 * @param string|null $source Absolute inline plan URL or null to use the registered source.
 	 * @return \WP_HTML_Tag_Processor|null Parser positioned on the link, or null to retain the input.
 	 */
-	public static function stylesheet_link( $tag, $handle, $href, $media ) {
+	public static function stylesheet_link( $tag, $handle, $href, $media, $source = null ) {
 		if ( ! class_exists( '\WP_HTML_Tag_Processor' ) || ! is_string( $tag ) ) {
 			return null;
 		}
@@ -152,7 +187,8 @@ class Performance {
 			return null;
 		}
 		$names = $link->get_attribute_names_with_prefix( '' );
-		if ( ! is_array( $names ) || array_diff( $names, array( 'id', 'rel', 'href', 'media', 'type' ) ) ) {
+		if ( ! is_array( $names ) || array_diff( $names, array( 'id', 'rel', 'href', 'media', 'type' ) ) ||
+			! self::matches_stylesheet_source( $handle, $href, $source ) ) {
 			return null;
 		}
 		if ( ! $link->set_bookmark( 'stylesheet' ) || $link->next_token() || $link->paused_at_incomplete_token() ||

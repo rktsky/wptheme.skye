@@ -76,7 +76,17 @@ veränderte native Tags behalten ebenfalls den Link. Die vorhandene
 CriticalStyles-Auslieferung hat Vorrang. Ein bereits erzeugter Preload mit
 seinem `noscript`-Link bleibt unverändert.
 
-Beide Wege prüfen den Link nach den früheren
+Ein [`style_loader_src`-Filter](https://developer.wordpress.org/reference/hooks/style_loader_src/)
+kann bereits die fertige URL austauschen. WordPress übergibt den neuen
+Wert anschliessend sowohl im Link als auch im Argument `$href`. Skye
+vergleicht das Ziel deshalb beim Einbetten mit dem Plan und beim Vorladen
+mit der registrierten Quelle. Die konfigurierte CDN-Adresse darf auf
+dieselbe Datei verweisen. Die [Stylesheet-Version](https://developer.wordpress.org/reference/functions/wp_register_style/)
+darf ausdrücklich gesetzt sein, von WordPress stammen oder bei `null`
+entfallen. Bei einem anderen Ziel, abweichender Version oder zusätzlichen
+URL-Parametern bleibt der Link erhalten.
+
+Beide Wege prüfen ausserdem den Link nach den früheren
 [`style_loader_tag`-Filtern](https://developer.wordpress.org/reference/hooks/style_loader_tag/).
 Ein Filter kann beispielsweise `media="print"` in `media="screen"` ändern.
 WordPress übergibt den nächsten Filtern weiterhin den ursprünglichen

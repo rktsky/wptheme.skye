@@ -185,7 +185,7 @@ final class StaticDelivery {
 			array_intersect( array_keys( $item->extra ), array( 'rtl', 'conditional', 'alt', 'title', 'path', 'inlined_src' ) ) ) {
 			return $tag;
 		}
-		if ( ! Performance::stylesheet_link( $tag, $handle, $href, $media ) ) {
+		if ( ! Performance::stylesheet_link( $tag, $handle, $href, $media, $plan[$handle]['url'] ) ) {
 			return $tag;
 		}
 		$source = LocalAssets::read( $plan[$handle]['url'], 'css' );
