@@ -30,6 +30,19 @@ regulären Labels wichen sie ab. Ein nur für Googlebot gesetzter
 zum Fehler und zum Endstatus 1. Die CI ruft nur die Offlineprüfungen auf.
 Der lokale HTTP-Vergleich mit Originalausgaben lief separat.
 
+## Archivlink und gespeicherte Regeln
+
+Am 26.12.2026 erzeugte WordPress 7.1.4 auf einer isolierten SQLite-Installation
+für einen neu registrierten Testinhaltstyp den Archivlink `/fr/exemples/`.
+Bei WP-CLI 2.12.0 zeigte der erste Treffer von `wp rewrite list --match=fr/exemples/`
+auf `pagename`. Die im Speicher erzeugten Regeln führten bereits zu
+`post_type=skye_sample`. Die gespeicherte Option blieb im Probelauf unverändert.
+Nach einmaligem `wp rewrite flush` ergaben die Regelliste und
+[`WP::parse_request()`](https://developer.wordpress.org/reference/classes/wp/parse_request/)
+den erwarteten Inhaltstyp. Der Test verwendete einen festen Sprachpfad.
+Die [Abnahme der tatsächlichen Übersetzungen und Zugriffsrechte](seo-acceptance.md#übersetzte-archive)
+erfolgt im Projekt.
+
 ## Gemeinsame Social-Bilder auf übersetzten Seiten
 
 Am 26.12.2026 scheiterte die [Bildprüfung](../tests/yoast-social-images.php)

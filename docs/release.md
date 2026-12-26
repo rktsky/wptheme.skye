@@ -155,6 +155,16 @@ zur Abnahme:
   bei wiederholten Options- und Anhangsaufrufen getrennt erfassen.
 - [Members und Zugriffsschutz](security.md#members-bei-neuen-und-bestehenden-websites)
   anhand vorhandener Regeln und betroffener Ausgaben prüfen.
+- Bei [übersetzten Archiven](seo-acceptance.md#übersetzte-archive) die
+  ausgegebenen Links mit den gespeicherten Regeln und den tatsächlichen
+  Antworten für öffentliche und geschützte Inhalte abgleichen.
+- [Gemeinsame Social-Bilder](yoast-analysis.md#gemeinsame-uploads-bei-mehreren-sprachen)
+  pro Sprache mit dem Alt-Text prüfen. Bei [übersetzten Grafiken](media.md#übersetzte-bilddateien)
+  die Zuordnung der Originaldateien nach einem Austausch kontrollieren.
+- Beim [Crawlervergleich](crawler-audit.md#rohtext-und-redaktioneller-vergleich)
+  Abweichungen im Rohtext und die Zahl ausgenommener Felder festhalten.
+  Für [gefilterte Listen](crawler-audit.md#indexierung-von-listen) die
+  Indexierungsvorgaben in Header und HTML pro Route und Crawler vergleichen.
 - [Gravity-Forms-Währung und Preise](forms-native-contracts.md#währung-und-preise)
   nach Neuinstallation unabhängig vom Formularimport abnehmen.
 - [Verzögert geladene Suchfunktionen](performance.md#suche-mit-javascript) auf
@@ -178,6 +188,8 @@ zur Abnahme:
   vom ersten sichtbaren Bild bis zum Ende des Effekts prüfen.
 - [Horizontale Vorschaulisten](media.md#horizontale-vorschaulisten) auf frühe
   Bildabrufe, erreichbare Grossbilder und die Auswahlkontur nach einem Breitenwechsel prüfen.
+  Bei langen Leisten die Tabstrecke bis zur nächsten Handlung messen und die
+  Bildwahl mit Pfeiltasten, Eingabetaste und Leertaste prüfen.
 - [Komponentenkontexte](components.md#komponenten-laden) auf reservierte
   Schlüssel prüfen. Linkbeschriftung und Ziel gemeinsam abnehmen.
 - [Lokale Skriptpakete](performance.md#lokale-skripte-bündeln) auf native
@@ -213,7 +225,9 @@ zur Abnahme:
   Formularposition, Tastaturzugang und Bildabrufe der leeren Ansicht prüfen.
 - [Navigation](mobile-navigation.md#navigation-beim-ändern-der-ansichtsbreite) und
   [Dateiauswahl](forms-native-contracts.md#dateiauswahl-nach-einem-breitenwechsel)
-  nach dem Verkleinern und Vergrössern im selben Tab prüfen.
+  nach dem Verkleinern und Vergrössern im selben Tab prüfen. Bei einer
+  [Formularvorschau ohne Upload](forms-native-contracts.md#formularvorschau-ohne-upload)
+  das nachträglich erzeugte Dateifeld auf Zeigerzugriff und Fokus testen.
 - [PDF-Schriften](pdf-fonts.md) im tatsächlich ausgelieferten Download prüfen,
   falls das Projekt PDFs erzeugt.
 
