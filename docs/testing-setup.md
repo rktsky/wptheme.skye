@@ -37,6 +37,35 @@ Anschliessend kann ein eigener Terminalprozess den ausdrücklich lokalen Server 
 
 Die Testkonfiguration verwendet fest `http://127.0.0.1:8973`. Der Serverrouter und die Browserprogramme bleiben eigene Prüfwerkzeuge. Eine abgeschlossene Einrichtung allein belegt keinen Browser-/Geräte- oder MySQL-/MariaDB-Lauf.
 
+## WordPress mit Polylang
+
+Der [Menütest](../tests/menu-terms-native.php) läuft in `tools/testing/run.php`
+ohne Polylang. Für den Vergleich mit dem Originalplugin nach dem Build im
+Quellcheckout ausführen.
+
+```sh
+python3 tools/testing/check-polylang.py --wordpress-version 6.8.12
+python3 tools/testing/check-polylang.py --wordpress-version 7.1.4
+```
+
+Der [Prüflauf](../tools/testing/check-polylang.py) erstellt jeweils eine
+eigene SQLite-Installation unter `.git/runtime/`. Er lädt das
+[Originalarchiv von Polylang 3.9.3](https://downloads.wordpress.org/plugin/polylang.3.9.3.zip)
+und prüft vor dem Entpacken dessen SHA-256-Wert. Das Plugin steht unter
+GPLv3 oder neuer und bleibt ausserhalb des Themes. Der Test legt Englisch
+und Französisch über die [REST-API](https://polylang.pro/documentation/support/developers/rest-api/)
+an und verknüpft sechs Seitenpaare über die [Polylang-Funktionen](https://polylang.pro/documentation/support/developers/function-reference/).
+Für jede Sprache gibt es ein eigenes Menü.
+
+Jede Variante startet in einem neuen PHP-Prozess. Die Ausgabe enthält
+die SQL-Anzahl, die Zahl der Beziehungsabfragen während `parse_query` bzw.
+des Menüaufrufs und die geordneten Seiten-IDs bzw. den Hash des Menü-HTML.
+Bei einer Abweichung die [Messwerte und Grenzen](testing.md#sprachauflösung-mit-polylang)
+prüfen. Das Werkzeug entfernt seine temporäre Installation auch bei Fehlern.
+Die geprüften Downloads bleiben für weitere Läufe erhalten.
+Der [Workflow](../.github/workflows/quality.yml) führt den Vergleich für
+beide WordPress-Versionen unter PHP 8.3 aus.
+
 ## WordPress mit Yoast SEO
 
 Für die [Editor- und Metadatenprüfungen](yoast-analysis.md#editor-mit-und-ohne-http-cache)
@@ -128,6 +157,7 @@ Die Prüfsummen der Originalarchive stammen vom 03.11.2026. Am 24.12.2026 kam da
 | WordPress | 6.8.12 | `4bdd6bef38ac46f80acc0d3bf686d96708b5a44dab6bb66a0c97d3c3d740371e` |
 | SQLite Database Integration | 3.1.3 | `f6ce35e8419d0b9326221a907627d905e25c2a5ba2afc86492811f14c851efe0` |
 | Yoast SEO | 28.8 | `27cc01cb149db7186ef750552a5cc2ae5028933473886e419918af273b075105` |
+| Polylang | 3.9.3 | `7174182164b6a1cbedf19f961af733c11342b252c5d9de82b19245c92e8554f6` |
 | Classic Editor | 1.7.0 | `7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77` |
 
 Lokale Prüfung mit PHP 8.3.36 auf macOS: frische Einrichtung beider WordPress-Versionen, Wiederholung, native Themeprüfung ohne aktives Classic-Plugin sowie nach dessen originaler Aktivierung mit konkurrierenden Präferenzen. Die Einrichtung setzt dessen Ausgangszustand bei Wiederholung korrekt zurück. Über beide Installationen wurden 7.106 Originaldateien aus Core und beiden Plugins bytegleich zu ihren Archiven verglichen; die Datenbank-Drop-ins entsprechen ihren jeweiligen Originalvorlagen. Unsichere Root-Pfade und vorhandene Fremdverzeichnisse wurden abgewiesen, ihre Inhalte erhalten. Dies ist kein Nachweis einer bereits gelaufenen CI oder echter Mobilgeräte.

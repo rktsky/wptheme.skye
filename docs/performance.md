@@ -263,6 +263,44 @@ die Abfrage Beiträge und Metadaten für die nachfolgenden nativen
 Bildaufrufe bereitstellt. Vergleiche den SQL-Unterschied separat von
 Änderungen an den Optionsaufrufen. [Metadaten-Cache in `WP_Query`](https://developer.wordpress.org/reference/classes/wp_query/#caching-parameters).
 
+### Sprachauflösung bei verknüpften Seiten und Menüs
+
+Prüfe zuerst, wann das Sprachplugin die Beziehungen der einzelnen Seiten
+liest. Der [Vergleich mit Polylang](testing-setup.md#wordpress-mit-polylang)
+zeigt beide Fälle. Das Vorladen kann mehrere Einzelabfragen ersetzen.
+Bei einer reinen ID-Abfrage mit festgelegter Sprache verursachte es
+zusätzliche SQL-Abfragen. Skye aktiviert das Vorladen deshalb nur im Test.
+
+**Verknüpfte Seiten.** Bei einer sekundären `WP_Query` kann Polylang
+die ursprünglichen IDs aus `post__in` bereits in
+[`parse_query`](https://developer.wordpress.org/reference/hooks/parse_query/)
+übersetzen. [`pre_get_posts`](https://developer.wordpress.org/reference/hooks/pre_get_posts/)
+folgt erst danach. Kennt das Projekt die freigegebenen Quell-IDs bereits,
+prüfe unmittelbar vor der Abfrage
+[`update_object_term_cache( $ids, 'page' )`](https://developer.wordpress.org/reference/functions/update_object_term_cache/).
+Die Funktion berücksichtigt alle registrierten Taxonomien dieses Objekttyps.
+Sie lädt keine Term-Metadaten vor. Behalte Sprachfilter, Reihenfolge und
+Zugriffsregeln bei. Bei leerer Auswahl muss die bisherige Leeransicht bleiben.
+
+**Menü.** WordPress kann [die Zielobjekte vorbereiten](https://developer.wordpress.org/reference/functions/update_menu_item_cache/),
+bevor es die Permalinks bildet. Prüfe für das gewählte Menü am ersten
+[`pre_wp_setup_nav_menu_item`](https://developer.wordpress.org/reference/hooks/pre_wp_setup_nav_menu_item/),
+welche bekannten Ziele schon [im Post-Cache](https://developer.wordpress.org/reference/functions/wp_cache_get_multiple/)
+liegen. Beschränke den Versuch auf veröffentlichte, frei zugängliche Seiten.
+Lass fehlende Einträge aus. Eine zweite Menüabfrage verfälscht den Vergleich.
+Der Filter erhält keine Menü-ID. Fehlt bei verschachtelten Aufrufen die
+eindeutige Zuordnung zum Menü, behalte den nativen Ablauf bei.
+
+Der [Testadapter](../tests/fixtures/menu-terms.php) reicht jedes Ergebnis
+ungleich `null` unverändert weiter. Er lädt die Beziehungen höchstens einmal
+und entfernt den Filter im `finally` des einzelnen `wp_nav_menu()`-Aufrufs.
+Prüfe im Projekt alle Ausgaben von [`skye_navigation_model()`](../lib/presentation.php)
+einschliesslich Mobilmenü und Navigation ohne JavaScript sowie eigene
+Footermenüs. Vergleiche Links, Beschriftungen, Untermenüs, aktive Einträge
+und Bedienung je Sprache. Prüfe auch Sprachwechsel, fehlende Übersetzungen
+und geschützte Vorschauen. Zähle die SQL-Abfragen samt Vorladen und miss
+die gesamte Route [über PHP-FPM](#php-fpm-und-cachevergleich).
+
 ## PHP-FPM und Cachevergleich
 
 Vergleiche beide Zustände auf einer abgeschirmten Stage oder isolierten Kopie.
@@ -281,7 +319,11 @@ die Identität des Drop-ins. Verwende die unterstützte vorübergehende Einstell
 der installierten Integration. Das Original Redis Object Cache unterstützt
 `WP_REDIS_DISABLED` vor dem WordPress-Bootstrap, sodass das Drop-in auf der
 Festplatte bleiben kann. Prüfe im Messrequest den tatsächlichen Cache-Pfad.
-Im nativen Fallback liefert `wp_using_ext_object_cache()` ohne Argument `false`.
+Halte die Drop-in-Datei und den Rückgabewert von
+[`wp_using_ext_object_cache()`](https://developer.wordpress.org/reference/functions/wp_using_ext_object_cache/)
+getrennt fest. Ohne Drop-in war der Wert in beiden lokalen Installationen
+`null`. Prüfe den Wert als Boolean. Auch ein aktiver externer Cache sagt
+für sich allein nichts über die Verbindung zu Redis aus.
 Schreibe einen eindeutigen Schlüssel mit einem nichtnumerischen Teststring
 über `wp_cache_set()` und bestätige den Erfolg. Prüfe den exakten String und
 `$found === true` im selben Request.

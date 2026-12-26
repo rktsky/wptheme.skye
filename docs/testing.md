@@ -101,6 +101,51 @@ und Ausschlüsse blieben unverändert. Die neuen Testdateien enthalten
 keine zusätzlichen Unterdrückungen. Der Build exportiert weder die
 Prüfwerkzeuge noch die Testplugins.
 
+## Sprachauflösung mit Polylang
+
+Am 26.12.2026 lieferte der [lokale Vergleich](testing-setup.md#wordpress-mit-polylang)
+auf `3ba43c1` für WordPress 6.8.12 und 7.1.4 dieselben Werte. Jeder Aufruf
+lief in einem eigenen PHP-CLI-Prozess mit PHP 8.3.37, SQLite Database
+Integration 3.1.3 und Polylang 3.9.3. Alle 544 Dateien des Plugins stimmten
+mit den [veröffentlichten Prüfsummen](https://downloads.wordpress.org/plugin-checksums/polylang/3.9.3.json)
+überein.
+
+| SQL-Abfragen im gemessenen Abschnitt | Ohne Vorladen | Früh vorgeladen | In `pre_get_posts` vorgeladen |
+| --- | ---: | ---: | ---: |
+| Sechs englische Seiten, Sprache Englisch | 15 | 5 | 15 |
+| Dieselbe Auswahl, Sprache Französisch | 17 | 7 | 17 |
+| Menü mit sechs Zielen, je Sprache | 18 | 8 | – |
+| Nur IDs, Sprache explizit gesetzt, je Sprache | 1 | 3 | – |
+
+Der [WordPress-Zähler](https://developer.wordpress.org/reference/functions/get_num_queries/)
+umfasst das Vorladen und die sekundäre Abfrage bzw. den Menüaufruf.
+Die Hauptabfrage und die anschliessende Kontrolle der Links liegen ausserhalb
+dieses Abschnitts. Polylang registrierte die automatische Übersetzung im
+getesteten Frontend erst bei [`template_redirect`](https://developer.wordpress.org/reference/hooks/template_redirect/).
+Der [Test](../tests/fixtures/polylang.php) löst diesen Schritt vor der Messung aus.
+
+Über [`get_terms_args`](https://developer.wordpress.org/reference/hooks/get_terms_args/)
+waren beim Parsen sechs einzelne Zugriffe auf die Beziehungen der Quellseiten
+sichtbar. Bei frühem Vorladen entfielen sie. Im Menü trat ein gemeinsamer
+Zugriff an die Stelle der sechs Einzelzugriffe. Die geordneten Seiten-IDs,
+alle Linkziele und die vollständige HTML-Ausgabe des jeweils vorgegebenen
+Menüs blieben gleich. Eine automatische Zuordnung der Menüs zu Sprachen
+war nicht Teil des Versuchs.
+
+Auf beiden WordPress-Versionen bestanden je 26 PHP-Testprozesse. Der
+[Menütest ohne Plugin](../tests/menu-terms-native.php) prüft beim ersten
+[`page_link`](https://developer.wordpress.org/reference/hooks/page_link/)
+auch [leere Beziehungen](https://developer.wordpress.org/reference/functions/get_object_term_cache/),
+fehlende Seiten im Cache und passwortgeschützte Ziele. Nach einem Abbruch
+blieb kein eigener Menüfilter registriert. In getrennten Gegenproben
+erkannte die Prüfung den fehlenden Menüfilter, die entfernte Passwortprüfung,
+die fehlende Filterbereinigung und den ausgefallenen späten Hook.
+
+Die lokalen Prozesse nutzten den WordPress-Objektcache innerhalb der
+Anfrage. Es gab keinen externen Objektcache und keinen Seiten-Cache.
+PHP-FPM, Redis, Browserbedienung und Speed Index gehören zur
+[Abnahme im Projekt](performance.md#sprachauflösung-bei-verknüpften-seiten-und-menüs).
+
 ## Yoast nach der Bildwahl im Seitenbaukasten
 
 Am 24.12.2026 blieb auf dem Stand `43800c2` der Abruf der Anhangsdaten
