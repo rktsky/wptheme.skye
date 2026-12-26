@@ -194,8 +194,8 @@
 // Lock the viewport without making the body a new scroll container for sticky headers.
 html:has(dialog[data-skye-navigation-dialog][open]) {
 	overflow: hidden !important;
-	scrollbar-gutter: stable;
 }
+html:has(dialog[data-skye-navigation-gutter][open]) { scrollbar-gutter: stable; }
 body:has(dialog[data-skye-navigation-dialog][open]) { overflow: clip !important; }
 
 @each $breakpoint in (768, 992, 1200) {
