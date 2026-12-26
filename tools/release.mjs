@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
-import { promisify } from 'node:util';
+import { isDeepStrictEqual, promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { build } from '../build.mjs';
 
@@ -34,7 +34,7 @@ async function regularFile(root, relative) {
 }
 
 /** Read the actual build manifest and verify every referenced payload and license. */
-export async function readReleaseAssets(dist) {
+export async function readReleaseAssets(dist, expected) {
 	const info = await fs.lstat(dist);
 	if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('Release dist must be a real directory.');
 	const bytes = await regularFile(dist, 'assets.json');
@@ -85,6 +85,8 @@ export async function readReleaseAssets(dist) {
 		if (relative.startsWith('licenses/') && contents.length === 0) throw new Error('Empty dependency license.');
 		files.set(relative, contents);
 	}
+	// A valid previous manifest can still point to intact files from a different build.
+	if (expected && !isDeepStrictEqual(manifest, expected)) throw new Error('Published asset manifest differs from the build.');
 	return { manifest, files };
 }
 
@@ -229,9 +231,9 @@ export async function release({root = defaultRoot, output} = {}) {
 		}
 		checkThemeIdentity(await fs.readFile(path.join(staging, 'style.css')), packageData.version);
 		if ((await fs.readFile(path.join(staging, 'LICENSE'))).length === 0) throw new Error('Missing theme license.');
-		await build(root);
+		const built = await build(root);
 		if (await cleanRevision(root) !== revision) throw new Error('Source revision changed during release build.');
-		const {manifest, files} = await readReleaseAssets(path.join(root, 'dist'));
+		const {manifest, files} = await readReleaseAssets(path.join(root, 'dist'), built);
 		for (const source of manifest._performance.critical.sources) {
 			if (digest(await regularFile(staging, source.path)) !== source.sha256) throw new Error('Exported critical source differs from build: ' + source.path);
 		}

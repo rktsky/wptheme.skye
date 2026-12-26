@@ -316,6 +316,10 @@ test('malformed manifests, missing files, symlinks and changed fingerprints fail
 			await fs.writeFile(file, JSON.stringify({...manifest, _branding:branding}));
 			await assert.rejects(readReleaseAssets(dist), /branding manifest/);
 		}
+		const primary = manifest._branding.colors.primary === '#09284f' ? '#123456' : '#09284f';
+		const stale = {...manifest._branding, colors:{...manifest._branding.colors, primary}};
+		await fs.writeFile(file, JSON.stringify({...manifest, _branding:stale}));
+		await assert.rejects(readReleaseAssets(dist, manifest), /differs from the build/);
 		for (const critical of [{...manifest._performance.critical, sources: []}, {...manifest._performance.critical, sources: [{path: '../escape.php', sha256: '0'.repeat(64)}]}, {...manifest._performance.critical, classes: [{}]}]) {
 			await fs.writeFile(file, JSON.stringify({...manifest, _performance: {...manifest._performance, critical}}));
 			await assert.rejects(readReleaseAssets(dist), /performance manifest/);
