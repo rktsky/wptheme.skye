@@ -82,9 +82,14 @@
 .skye-navigation-disclosure > summary { margin-inline-start: auto; }
 .skye-navigation-disclosure[open] { width: 100%; }
 
+// Keep native submenus below their parent, even with Bootstrap's flex menu items.
+.skye-navigation-fallback-links li,
+.skye-navigation-dialog-links li { display: block; }
+
 .skye-navigation-fallback-links {
 	width: 100%;
 	padding-block: 1rem;
+	overflow-wrap: anywhere;
 	text-align: start;
 
 	ul { padding-inline-start: 0; margin: 0; list-style: none; }
@@ -131,15 +136,26 @@
 .skye-navigation-panel-header {
 	display: flex;
 	flex: 0 0 auto;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 1rem;
 	padding-block: max(1rem, env(safe-area-inset-top)) 1rem;
 }
 
-.skye-navigation-brand-slot { min-width: 0; }
+.skye-navigation-brand-slot {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+
+	.navbar-brand { margin-inline-end: 0; white-space: normal; }
+}
 .skye-navigation-brand-slot:empty { flex: 1; }
-.skye-navigation-close { flex-shrink: 0; }
+.skye-navigation-close {
+	max-width: 100%;
+	margin-inline-start: auto;
+	overflow-wrap: anywhere;
+}
 
 .skye-navigation-dialog-links {
 	flex: 1 1 auto;
@@ -175,12 +191,12 @@
 	text-transform: uppercase;
 }
 
-// CSS alone releases the original scroll styles when the final native modal closes.
-html:has(dialog[data-skye-navigation-dialog][open]),
-body:has(dialog[data-skye-navigation-dialog][open]) {
+// Lock the viewport without making the body a new scroll container for sticky headers.
+html:has(dialog[data-skye-navigation-dialog][open]) {
 	overflow: hidden !important;
 	scrollbar-gutter: stable;
 }
+body:has(dialog[data-skye-navigation-dialog][open]) { overflow: clip !important; }
 
 @each $breakpoint in (768, 992, 1200) {
 	@media (min-width: #{$breakpoint}px) {

@@ -30,6 +30,101 @@ async function assertNavigationIcon(control, label) {
 	assert.ok(strokes.every(stroke => stroke.anchored && stroke.fits), label + ' positions each stroke inside its own icon: ' + JSON.stringify(strokes));
 }
 
+/** Check the delivered controls on both sides of the configured breakpoint in the same tab. */
+async function resizeNavigation(page, enhanced, result) {
+	const root = page.locator('[data-skye-navigation]');
+	const limit = Number(await root.getAttribute('data-skye-navigation-breakpoint'));
+	const original = page.viewportSize();
+	const opener = root.locator('[data-skye-navigation-open]');
+	const desktop = root.locator('.skye-navigation-desktop a[href]').first();
+	const summary = root.locator('summary');
+	for (const width of [limit - 1, limit, limit - 1, original.width]) {
+		await page.setViewportSize({width, height: original.height});
+		const wide = width >= limit;
+		const control = enhanced ? (wide ? desktop : opener) : summary;
+		await control.waitFor({timeout: 5000});
+		assert.equal(await page.evaluate(px => matchMedia('(min-width: ' + px + 'px)').matches, limit), wide);
+		assert.equal(await opener.isVisible(), enhanced && !wide, 'mobile button at ' + width);
+		assert.equal(await desktop.isVisible(), enhanced && wide, 'desktop link at ' + width);
+		assert.equal(await summary.isVisible(), !enhanced, 'native disclosure at ' + width);
+		result.checks += 4;
+		if (!enhanced) {
+			await checkNestedLink(root.locator('[data-skye-navigation-fallback]'));
+			result.checks++;
+		} else if (wide) {
+			await root.locator('dialog').waitFor({state: 'hidden'});
+			assert.ok(await desktop.evaluate(link => link === document.activeElement), 'desktop focus after closing at the breakpoint');
+			result.checks++;
+		} else if (width === limit - 1) {
+			await opener.press('Enter');
+			await root.locator('dialog[open]').waitFor();
+		} else {
+			await page.keyboard.press('Escape');
+			await root.locator('dialog').waitFor({state: 'hidden'});
+		}
+	}
+	result.cases.push({name: 'navigation-resize', enhanced, limit});
+}
+
+/** Bootstrap's menu item rule must not squeeze the child into a second column. */
+async function checkNestedLink(menu) {
+	const child = menu.locator('.sub-menu a').first();
+	await child.waitFor({state: 'visible', timeout: 5000});
+	assert.ok(await child.evaluate(link => {
+		const parent = link.closest('.sub-menu').parentElement.querySelector(':scope > a');
+		return link.getBoundingClientRect().top >= parent.getBoundingClientRect().bottom;
+	}), 'the child link follows its parent on a separate line');
+}
+
+/** Reproduce a project sticky header on the real WordPress page, including the closing transition. */
+async function checkStickyNavigation(page, touch, result) {
+	const opener = page.locator('[data-skye-navigation-open]');
+	const dialog = page.locator('[data-skye-navigation-dialog]');
+	for (const size of [100, 200]) {
+		const style = await page.addStyleTag({content: `
+			html { font-size: ${size}% }
+			body > header { position: sticky; top: 0; z-index: 1 }
+			.main { min-height: 200vh }
+		`});
+		const start = await page.evaluate(() => {
+			window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'});
+			return window.scrollY;
+		});
+		assert.ok(start > 0, 'the sticky header is being tested away from the top');
+		if (touch) await opener.tap();
+		else await opener.press('Enter');
+		await dialog.waitFor();
+		const close = dialog.locator('[data-skye-navigation-close]');
+		await close.click({trial: true});
+		const brand = await dialog.locator('[data-skye-navigation-brand-for] a').boundingBox();
+		const button = await close.boundingBox();
+		assert.ok(brand.x + brand.width <= button.x || brand.y + brand.height <= button.y, 'brand and close control must not overlap at ' + size + '%');
+		await checkNestedLink(dialog);
+		await dialog.evaluate(node => {
+			const header = node.closest('header');
+			delete window.skyeClosingTop;
+			const observer = new MutationObserver(() => {
+				if (node.open) window.skyeClosingTop = header.getBoundingClientRect().top;
+				observer.disconnect();
+			});
+			observer.observe(node, {attributes: true, attributeFilter: ['data-skye-navigation-closing']});
+		});
+		if (touch) await close.tap();
+		else await page.keyboard.press('Escape');
+		await dialog.waitFor({state: 'hidden'});
+		const end = await opener.evaluate(node => ({
+			top: window.skyeClosingTop, scroll: window.scrollY, focused: document.activeElement === node,
+		}));
+		assert.ok(Math.abs(end.top) <= 1, 'sticky header top while closing at ' + size + '%: ' + end.top);
+		assert.ok(Math.abs(end.scroll - start) <= 1, 'closing must restore the scroll position at ' + size + '%');
+		assert.ok(end.focused, 'closing returns focus to the opener');
+		await opener.click({trial: true});
+		await style.evaluate(node => node.remove());
+		result.cases.push({name: 'sticky-navigation', size, touch, start, end});
+		result.checks += 6;
+	}
+}
+
 async function run() {
 	const options = {headless: true};
 	if (process.env.SKYE_BROWSER_EXECUTABLE) options.executablePath = process.env.SKYE_BROWSER_EXECUTABLE;
@@ -115,12 +210,14 @@ async function run() {
 				assert.equal(await destinations.first().evaluate(element => document.activeElement === element), true, 'Tab wraps within the actual modal');
 				await page.keyboard.press('Shift+Tab');
 				assert.equal(await destinations.last().evaluate(element => document.activeElement === element), true, 'Shift+Tab wraps within the actual modal');
-				await page.screenshot({path: path.join(output, 'navigation-open-' + width + '.png'), fullPage: true});
+				await dialog.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)).then(() => true));
+				await page.screenshot({path: path.join(output, 'navigation-open-' + width + '.png')});
 				await page.keyboard.press('Escape');
 				await page.waitForFunction(() => !document.querySelector('[data-skye-navigation-dialog]').open);
 				assert.equal(await toggle.evaluate(element => document.activeElement === element), true, 'Escape restores the real opener focus');
 				assert.deepEqual(await page.evaluate(() => ({html: document.documentElement.style.overflow, body: document.body.style.overflow})), inlineScroll, 'original inline scroll styles remain byte unchanged');
 				assert.equal(await page.evaluate(() => window.skyeOriginalBrand === document.querySelector('[data-skye-navigation-brand-for]') && !document.querySelector('[data-skye-navigation-dialog]').contains(window.skyeOriginalBrand)), true, 'the original brand returns to its exact document position');
+				if (width === 390) await resizeNavigation(page, true, result);
 				await toggle.click();
 				await page.setViewportSize({width: 1440, height: 900});
 				await page.waitForFunction(() => !document.querySelector('[data-skye-navigation-dialog]').open);
@@ -132,6 +229,7 @@ async function run() {
 				assert.equal(await page.locator('#simple-content').evaluate(element => document.activeElement === element), true, 'native WordPress fragment link arrives at its focused section');
 				assert.ok(page.url().endsWith('#simple-content'), 'fragment navigation retains native address/history semantics');
 				assert.equal(await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(element => element.id); return ids.length === new Set(ids).size; }), true, 'desktop, modal and fallback DOM IDs are globally unique');
+				if (width === 390) await checkStickyNavigation(page, false, result);
 				result.checks += 17;
 			} else if (await page.locator('button[data-bs-toggle="drawer"]').count() && await page.locator('button[data-bs-toggle="drawer"]').isVisible()) {
 				const toggle = page.locator('button[data-bs-toggle="drawer"]');
@@ -174,6 +272,7 @@ async function run() {
 		await summary.press('Enter');
 		assert.ok(await fallback.getByRole('link').count() >= 4, 'opened native no-JS navigation exposes every destination');
 		await assertNavigationIcon(summary, 'open no-JavaScript navigation summary');
+		await resizeNavigation(page, false, result);
 		await page.screenshot({path: path.join(output, 'no-js-navigation-open-390.png'), fullPage: true});
 		const childLink = fallback.locator('.sub-menu').getByRole('link', {name: 'A child page', exact: true});
 		await childLink.click({timeout: 5000});
@@ -228,6 +327,7 @@ async function run() {
 			await touch.waitForFunction(() => document.querySelector('[data-skye-navigation-dialog]').open);
 			await touch.tap('[data-skye-navigation-close]');
 			await touch.locator('#skye-navigation').waitFor({state: 'hidden'});
+			await checkStickyNavigation(touch, true, result);
 			await touch.setViewportSize({width: 844, height: 390});
 			assert.ok(await touch.locator('[data-skye-navigation-open]').isVisible(), 'landscape emulation retains the native navigation control');
 			await touch.screenshot({path: path.join(output, 'touch-landscape.png'), fullPage: true});

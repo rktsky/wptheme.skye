@@ -153,9 +153,23 @@ Für reale Same-Document-Fragmente wird der Dialog zuerst geschlossen und danach
 das Ziel fokussiert und angesteuert. Nur ein dafür nötiger temporärer negativer
 Tabindex wird nach Fokusverlust entfernt. Modifierklicks, Downloads, neue Fenster
 und fremde Dokumente behalten ihre native Navigation. Reduzierte Bewegung gilt
-auch für die Fragmentansteuerung. Scrolllocking verwendet nur die Laufzeit-CSS-
-Bedingung eines offenen eigenen Dialogs; vorhandene Inline-Scrollstyles werden
-nicht überschrieben und nach dem Schliessen wieder wirksam.
+auch für die Fragmentansteuerung.
+
+## Fixierte Kopfzeile und vergrösserte Schrift
+
+Solange ein Skye-Dialog offen ist, sperrt `overflow: hidden` am Wurzelelement
+das Scrollen. Am `body` verhindert `overflow: clip` einen zweiten
+[Scrollcontainer](https://www.w3.org/TR/css-overflow-3/#overflow-properties).
+Eine [Sticky-Kopfzeile](https://www.w3.org/TR/css-position-3/#sticky-pos)
+behält damit beim Ausblenden des Dialogs ihren Bezug zum sichtbaren
+Seitenausschnitt. Nach dem Schliessen gelten wieder die ursprünglichen Regeln.
+Der Standardheader bleibt im normalen Seitenfluss.
+
+Im Dialog können Markenlink und Schliessen-Schaltfläche auf zwei Zeilen
+umbrechen. Die native Untermenüliste beginnt im Dialog und im
+`<details>` unter ihrem Elternlink. So bleibt die Zeilenbreite auch mit der
+Flex-Regel von Bootstrap für `.menu-item` nutzbar. Die Desktopnavigation
+behält ihr eigenes Layout.
 
 Ohne JavaScript steht auf mobilen **und Desktopbreiten** ein echtes
 `<details><summary>` mit sämtlichen Fallbacklinks bereit. Bei fehlgeschlagenem
@@ -242,6 +256,32 @@ gültigen nächsten Aktion gelangt.
 
 ## Tatsächliche Prüfung und Grenzen
 
+Der [Browsertest](../tests/browser.cjs) liest den Umschaltpunkt aus der
+gerenderten Navigation. Im selben Tab wechselt die Breite von 390 auf 1199,
+1200, 1199 und zurück auf 390 CSS-Pixel. Mit JavaScript öffnet der Test das
+Menü jeweils knapp unter der Grenze. Beim Wechsel auf den Desktop prüft er
+das Schliessen und den Fokus auf dem ersten Link. Ohne JavaScript bleibt das
+geöffnete `<details>` samt Untermenü über alle Breiten bedienbar.
+[Playwright zur Änderung der Ansichtsbreite](https://playwright.dev/docs/api/class-page#page-set-viewport-size).
+
+Für den zweiten Fall erhält die echte Skye-Kopfzeile nur im Test
+`position: sticky`. Der Test verlängert den Hauptbereich, scrollt ans
+Seitenende und öffnet das Menü bei 100 und 200 Prozent Schriftgrösse.
+Er prüft die Fläche des Markenlinks gegenüber der Schliessen-Schaltfläche,
+die Lage der Kopfzeile zu Beginn des Schliessens, die Scrollposition und die
+[Fokusrückgabe](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+nach dem Schliessen. Die Schriftgrösse wird am Wurzelelement gesetzt.
+Den Seitenzoom und konkrete Projektlogos separat prüfen.
+
+Am 26.12.2026 lag die Kopfzeile im WebKit-Vergleich bei 390 × 844 CSS-Pixeln
+mit der bisherigen Sperre um die Scrollstrecke oberhalb des sichtbaren
+Bereichs. In den korrigierten Einzeltests blieb ihre Oberkante bei 0
+CSS-Pixeln. Scrollposition und Fokus stimmten nach dem Schliessen in
+Chromium 156.0.8078.80, Firefox 157.0 und WebKit 27.2 überein. Geprüft wurde
+mit Tastatur, in Chromium und WebKit zusätzlich mit Touch-Emulation.
+Die Läufe verwendeten Playwright 1.64.1 unter Linux mit WordPress 7.1.4
+und PHP 8.3.37.
+
 Für die Abnahme ohne JavaScript das native `<details>` bei schmaler Breite über
 `<summary>` öffnen und einen Link aus einem verschachtelten Untermenü anklicken.
 `tests/browser.cjs` prüft bei 390 × 844 CSS-Pixeln die aufgerufene Seiten-ID und
@@ -270,9 +310,8 @@ WordPressinstallation: 320/390/768/1440 Pixel, Native-Modalität, Fokus-/Tabgren
 Escape, Markenidentität, Breakpointwechsel, Fragmentlinks, global eindeutige
 IDs, No-JavaScript auf Desktop/Mobil, Scriptfehler, reduzierte Bewegung und
 Touch-/Querformatemulation. Deren Ergebnis zählt erst nach tatsächlicher
-Ausführung. Im Subagent war kein CUA-Browser verfügbar; eine lokale visuelle
-CUA-Abnahme wird dadurch nicht behauptet. Emulation/WebKit sind keine physischen
-iOS-/Androidgeräte und kein echter Safari-/Edge-Nachweis.
+Ausführung. Die Abnahme auf physischen iOS- und Androidgeräten sowie in
+Safari und Edge bleibt separat.
 
 Offizielle Primärquellen, geprüft am 04.11.2026:
 [Bootstrap-6-Drawer](https://getbootstrap.com/docs/6.0/components/drawer/),
