@@ -70,11 +70,23 @@ Protokolliere für beide Aufrufe, welche CSS-Dateien aus dem Browsercache kommen
 und welche der Browser revalidiert. Erfasse die übertragenen Bytes für HTML und
 CSS. Eingebettetes CSS zählt zum HTML-Transfer.
 
-Vergleiche Zeitpunkt und Darstellung beim ersten sichtbaren Inhalt sowie das
-vollständig formatierte Formular. Prüfe, ob beide Abläufe bedienbar bleiben.
-Gemeinsam genutzte Formularstyles können beim erneuten Aufruf bereits im Cache
-liegen und den ersten Aufruf trotzdem verzögern. Entscheide pro Route anhand
-beider Messreihen über externe, eingebettete oder verzögert geladene Styles.
+Um eine [vollständige Einbettung](website-delivery.md#vollständige-stylesheets-einbetten)
+zu beurteilen, ändere nur die Auslieferung eines Handles. Verwende dieselbe
+Quelldatei mit identischem Inhaltshash. Vergleiche den nativen Link mit
+dem eingebetteten Style und prüfe dabei Medienbedingung, Reihenfolge und
+aufgelöste Schrift- und Bildadressen. Ein früherer Filter kann bewirken,
+dass Skye in beiden Varianten den Link erhält.
+
+Wiederhole den Vergleich in wechselnder Reihenfolge. Halte pro Aufruf
+[First Contentful Paint](https://developer.chrome.com/docs/lighthouse/performance/first-contentful-paint),
+[Largest Contentful Paint](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-largest-contentful-paint)
+mit dem jeweiligen Element und [Speed Index](https://developer.chrome.com/docs/lighthouse/performance/speed-index)
+zusammen mit der Netzwerkspur fest. Auch mit einer Anfrage weniger kann
+der erste sichtbare Inhalt später erscheinen. Prüfe beim
+[Formular](forms-native-contracts.md#erste-formularausgabe-und-css) die
+erste Darstellung, abhängige Felder, Validierungsfehler und die Korrektur.
+Behalte den nativen Link, wenn der Vergleich für die Route keinen
+verlässlichen Vorteil der Einbettung zeigt.
 [HTTP-Cache](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching) ·
 [Playwright-Routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route).
 
@@ -342,6 +354,35 @@ Räume auch nach einem Fehler nur die eigenen Testschlüssel auf.
 [WordPress-Cache-API](https://developer.wordpress.org/reference/functions/wp_cache_get/) ·
 [Speichern](https://developer.wordpress.org/reference/functions/wp_cache_set/) ·
 [Gezieltes Löschen](https://developer.wordpress.org/reference/functions/wp_cache_delete/).
+
+## Messwerte je Lauf
+
+Ordne jede Messung der tatsächlichen URL, dem Build und dem Zeitpunkt mit
+Zeitzone zu. Halte Profil, Gerät oder Emulation, Browser- und Werkzeugversion,
+Netzstandort und Cachezustand fest. Bewahre die Einzelwerte samt Ausfällen
+auf. Vergleiche Median und Spannweite nur innerhalb derselben Messreihe.
+
+| Messung | Nachweis |
+| --- | --- |
+| Lokales Lighthouse | Bericht mit Drosselung, Punktzahl, FCP, LCP und Speed Index in Millisekunden. Den Browserablauf mit Netzwerkspur gesondert kennzeichnen. |
+| Öffentlicher Prüfdienst | Je Dienst und Gerät den Testlink, Messzeitpunkt und tatsächlichen Wert festhalten. Bei [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/reference/pagespeedapi/runpagespeed) den einzelnen Lighthouse-Lauf von aggregierten Felddaten trennen. |
+| PHP-FPM | Aufruf zuordnen und den [Cachezustand](#php-fpm-und-cachevergleich) in diesem Request belegen. Beginn, Ende und Dauer des Messfensters angeben. Arbeit nach Beginn von `shutdown` separat ausweisen. |
+| Datenbank | [Gesamtzahl der Abfragen](https://developer.wordpress.org/reference/functions/get_num_queries/) und Zahl der [zeitlich erfassten Abfragen](https://developer.wordpress.org/reference/hooks/log_query_custom_data/) mit deren summierter Dauer festhalten. Frühe Abfragen können ausserhalb der Messung liegen. Keine Abfragetexte oder Anfragedaten speichern. |
+
+Prüfe Zeitgrenzen am ungerundeten
+[`numericValue` mit der zugehörigen Einheit](https://github.com/GoogleChrome/lighthouse/blob/main/types/lhr/audit-result.d.ts)
+des jeweiligen Audits. Bei einer Vorgabe von höchstens 1,2 s entscheidet
+für den mobilen Speed Index der Vergleich mit 1200 ms. Eine Anzeige von
+«1,2 s» oder eine [Punktzahl von 100](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring)
+allein lässt diese Frage offen.
+
+Bei stark streuenden Zeiten miss im selben Zeitfenster vom Webserver aus
+und über einen zweiten Netzstandort. Verwende eine unveränderte Kontrollseite.
+Vergleiche die Zeit bis zum ersten Byte mit der FPM-Messung nur für die
+zugehörige Anfrage. Eine stabile Servermessung erklärt die Ursache einer
+externen Verzögerung noch nicht. Liegt ein Prüfdienstlauf ausserhalb des
+belegten Fensters ohne Redis, führe ihn separat und bestätige die
+wiederhergestellte Persistenz.
 
 ## Messstand und Grenzen
 

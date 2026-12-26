@@ -150,7 +150,9 @@ zur Abnahme:
 
 - [PHP-FPM und Redis](performance.md#php-fpm-und-cachevergleich) mit demselben
   Stand bei beiden Cache-Zuständen messen. Die wiederhergestellte Persistenz in
-  frischen Requests nachweisen.
+  frischen Requests nachweisen. [Messwerte je Lauf](performance.md#messwerte-je-lauf)
+  für Server, Datenbank, lokales Lighthouse und öffentliche Prüfdienste
+  getrennt ausweisen. Zeitgrenzen mit den ungerundeten Messwerten prüfen.
 - [Optionszugriffe und Datenbankabfragen](performance.md#optionszugriffe-und-datenbankabfragen)
   bei wiederholten Options- und Anhangsaufrufen getrennt erfassen.
 - [Members und Zugriffsschutz](security.md#members-bei-neuen-und-bestehenden-websites)
@@ -166,7 +168,11 @@ zur Abnahme:
   Bei [gestreamter Navigation](performance.md#navigation-in-gestreamtem-html)
   auch einen Schnitt innerhalb der Menüpunkte messen.
 - [CSS beim ersten und erneuten Aufruf](performance.md#css-beim-ersten-und-erneuten-aufruf)
-  getrennt messen, wenn das Projekt Styles zusammenfasst, aufteilt oder einbettet.
+  getrennt messen. FCP, LCP und Speed Index mit Netzwerkspur und den
+  betroffenen Formularzuständen abgleichen.
+- Bei [lokalen Schriften](performance.md#zeichenabdeckung-lokaler-schriften)
+  Zeichenbereiche und tatsächliche Schriftabrufe prüfen. Vergleiche auch
+  Umbrüche und Ersatzschriften bei leerem Browsercache.
 - [Gemeinsame Komponenten in Teil-Stylesheets](performance.md#gemeinsame-komponenten-in-teil-stylesheets)
   pro betroffener Route auf Positionierung und Tastaturbedienung prüfen.
 - [Galerien und Bildlegenden](media.md#galerien-und-bildlegenden) auf Gesten,
