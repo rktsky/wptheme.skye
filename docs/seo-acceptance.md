@@ -109,6 +109,32 @@ echten Botnetz und keine Aufnahme in einen Suchindex. Bestehende Daten aus Searc
 Console oder Bing Webmaster ergänzen die öffentliche Prüfung, wenn verfügbar.
 Performanceprofile und sämtliche vorab festgelegten Messungen separat behalten.
 
+## Übersetzte Archive
+
+Prüfe nach der Aktivierung eines Inhaltstyps den tatsächlich ausgegebenen
+[Archivlink](https://developer.wordpress.org/reference/functions/get_post_type_archive_link/)
+in jeder Sprache. WordPress kann die Adresse bereits erzeugen, obwohl die
+gespeicherten Regeln unter diesem Pfad noch nach einer normalen Seite suchen.
+
+1. Vergleiche den Pfad relativ zur Website mit den Treffern von
+   [`wp rewrite list --match=fr/exemples/ --fields=match,query`](https://developer.wordpress.org/cli/commands/rewrite/list/).
+   Ersetze den Beispielpfad durch den Pfad aus dem Link. Achte auf die
+   Reihenfolge und den Inhaltstyp in der Zielabfrage.
+2. Erzeuge in einem separaten, vollständig geladenen WordPress-Aufruf mit
+   [`$wp_rewrite->rewrite_rules()`](https://developer.wordpress.org/reference/classes/wp_rewrite/rewrite_rules/)
+   die Regeln im Speicher. Vergleiche sie mit `get_option( 'rewrite_rules' )`.
+   Zeigt auch der Probelauf auf das falsche Ziel, prüfe die Registrierung,
+   übersetzte Slugs und konkurrierende Seiten.
+3. Nur wenn die gespeicherten Regeln veraltet sind und die neu erzeugten
+   Regeln stimmen, führe auf Stage einmal
+   [`wp rewrite flush`](https://developer.wordpress.org/cli/commands/rewrite/flush/)
+   ohne `--hard` aus. Vergleiche die Treffer erneut. Eine Aktualisierung
+   bei jedem Seitenaufruf entfällt.
+4. Öffne Archiv, Folgeseite und Detail über die echten Links in beiden
+   Sprachen. Prüfe Status, Inhaltstyp, Sprache und Canonical. Bei geschützten
+   Übersetzungen den Zugriff mit Berechtigung und die Sperre in einer
+   frischen anonymen Sitzung getrennt nachweisen.
+
 ## Optionale Discovery-Dateien
 
 Bei Bedarf Yoasts native `llms.txt`-Funktion und die realen wichtigen Seiten prüfen.

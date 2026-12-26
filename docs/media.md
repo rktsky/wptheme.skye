@@ -73,6 +73,21 @@ ausgegebene Bytezahl. Bei fehlender, veralteter oder zu grosser Vorschau verwend
 die normale responsive Bildausgabe. Prüfe neu hochgeladene und bereits
 vorhandene Medien auf diesem Weg. [Metadaten im WordPress-Imagick-Editor](https://developer.wordpress.org/reference/classes/wp_image_editor_imagick/strip_meta/).
 
+## Übersetzte Bilddateien
+
+Wenn das Motiv in allen Sprachen gleich bleibt, prüfe pro Sprache den
+Alternativtext am Anhang, im Beitrag und in der
+[Social-Vorschau](yoast-analysis.md#gemeinsame-uploads-bei-mehreren-sprachen).
+Bei Grafiken mit übersetztem Text braucht jede Datei einen eigenständigen
+Anhang. [Polylang](https://polylang.pro/documentation/support/guides/working-with-media/)
+kann bei verknüpften Medien denselben Dateipfad verwenden.
+
+Vergleiche vor und nach dem Ersetzen einer Grafik die Anhang-IDs,
+die [Originalpfade](https://developer.wordpress.org/reference/functions/wp_get_original_image_path/)
+und die Prüfsummen der Originale. Kontrolliere nach dem Neuerzeugen der
+Bildgrössen auch das tatsächlich geladene Motiv und die Varianten im
+`srcset`. Die Datei der anderen Sprache muss unverändert bleiben.
+
 ## Galerien und Bildlegenden
 
 Prüfe eine Galerie mit Touch-Bedienung in einem frischen Browserkontext.
@@ -168,6 +183,21 @@ die Ansicht im selben Tab. Prüfe, ob das Bild ausgewählt bleibt und die
 vollständige Auswahlkontur innerhalb der sichtbaren Leiste liegt. Prüfe die
 gerenderte Kontur oder beziehe ihre Breite und ihren Abstand in die Messung
 ein. Der Zähler allein zeigt diesen Beschnitt nicht.
+
+Bei langen Leisten mit Auswahlknöpfen kann eine beschriftete
+[Werkzeugleiste](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+die Tabstrecke verkürzen. Richte die gemeinsame Tastaturbedienung erst
+ein, wenn die Pfeiltasten funktionieren. Genau ein bedienbarer Knopf
+erhält `tabindex="0"`, die übrigen `tabindex="-1"`. Verschiebe mit den
+Pfeiltasten nach links und rechts den [Fokus und den Tabstopp](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)
+gemeinsam. Zeige Fokus und Auswahl getrennt. Eingabetaste und Leertaste
+aktivieren den nativen Knopf jeweils einmal.
+
+Zähle auf der Detailseite die Tabstopps bis zur nächsten Handlung vor und
+nach der Änderung. Prüfe Tab und Umschalt+Tab in beide Richtungen, auch
+nach einer Auswahl per Touch und nach einem Breitenwechsel. Beim erneuten
+Einstieg muss der fokussierte Knopf sichtbar sein. Die direkten Bildlinks
+ohne JavaScript bleiben erhalten.
 
 ## Abschalten, Wechsel und Bereinigung
 

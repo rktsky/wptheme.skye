@@ -94,10 +94,101 @@ class ScopedRedirect(HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, message, headers, newurl)
 
 
+def verified_honeypots(values):
+    """Require one browser-verified, native field ID per form on this URL."""
+    if not isinstance(values, list) or len(values) > 32:
+        raise ValueError("Expected a list of at most 32 verified hidden honeypots.")
+    forms = set()
+    for field in values:
+        if not isinstance(field, str) or not re.fullmatch(r"field_[1-9][0-9]{0,9}_[1-9][0-9]{0,9}", field):
+            raise ValueError("Expected a native Gravity Forms field ID such as field_7_9.")
+        forms.add(field.split("_")[1])
+    if len(forms) != len(values):
+        raise ValueError("Only one verified honeypot can belong to each form.")
+    return values
+
+
+def honeypot_markup(field_id):
+    """Match the native label, description and empty control, including both description positions."""
+    _, form, number = field_id.split("_")
+    suffix = form + "_" + number
+    control = "input_" + suffix
+    label = [
+        ("label", {"id": "gfield_label_" + suffix, "for": control, "class": "gfield_label gform-field-label"}),
+        ("span", {"class": "gform-field-label__text"}), "text", "/span", "/label",
+    ]
+    description = [
+        ("div", {"class": "gfield_description", "id": "gfield_description_" + suffix}), "text", "/div",
+    ]
+    entry = [
+        ("div", {"class": "ginput_container"}),
+        ("input", {"name": "input_" + number, "id": control, "type": "text", "value": "", "autocomplete": "new-password"}),
+        "/div",
+    ]
+    return [label + description + entry + ["/div"], label + entry + description + ["/div"]]
+
+
+class HiddenHoneypots:
+    """Track only reviewed fields. Verify CSS visibility separately on the same build."""
+
+    def __init__(self, fields):
+        self.expected = {field.split("_")[1]: field for field in fields}
+        self.matches = {}
+        self.in_form = False
+        self.ambiguous = False
+        self.field = None
+        self.pending = None
+        self.start_offset = 0
+        self.remaining = []
+
+    def advance(self, token, offset):
+        """Discard the whole exception as soon as an unexpected element or text appears."""
+        self.remaining = [shape[1:] for shape in self.remaining if shape[0] == token]
+        if not self.remaining:
+            self.field = None
+        elif [] in self.remaining:
+            self.pending = (self.start_offset, offset)
+            self.remaining = []
+
+    def start(self, tag, item, duplicate_attrs, offset):
+        if tag == "form":
+            if self.in_form:
+                self.ambiguous = True
+            self.in_form = True
+            form = item.get("data-formid")
+            self.field = self.expected.get(form) if form and item.get("id") == "gform_" + form else None
+            self.pending = None
+            self.remaining = []
+        if not self.field:
+            return
+        if duplicate_attrs:
+            self.field = None
+            self.remaining = []
+        elif self.remaining:
+            self.advance((tag, item), offset)
+        elif tag == "div" and item.get("id") == self.field:
+            classes = (item.get("class") or "").split()
+            if set(item) == {"class", "id"} and {"gfield", "gfield--type-honeypot", "gform_validation_container"}.issubset(classes):
+                self.start_offset = offset
+                self.remaining = honeypot_markup(self.field)
+
+    def end(self, tag, offset):
+        if tag == "form":
+            self.in_form = False
+            if self.field and self.pending:
+                self.matches[self.field] = self.pending
+            self.field = None
+            self.remaining = []
+        elif tag == "main" and self.in_form:
+            self.ambiguous = True
+        elif self.remaining and tag != "input":
+            self.advance("/" + tag, offset)
+
+
 class Page(HTMLParser):
     """Extract public server HTML while excluding inert templates and script text."""
 
-    def __init__(self):
+    def __init__(self, verified_fields=()):
         super().__init__(convert_charrefs=True)
         self.language = None
         self.ids = []
@@ -112,6 +203,7 @@ class Page(HTMLParser):
         self.schemas = []
         self.forms = 0
         self.main_text = []
+        self.honeypots = HiddenHoneypots(verified_fields) if verified_fields else None
         self._main = False
         self._ignore = 0
         self._heading = None
@@ -120,12 +212,14 @@ class Page(HTMLParser):
         self._template = 0
 
     def handle_starttag(self, tag, attrs):
+        item = dict(attrs)
+        if self.honeypots and not self._template and (self._main or tag == "form"):
+            self.honeypots.start(tag, item, len(attrs) != len(item), len(self.main_text))
         if tag == "template":
             self._template += 1
             return
         if self._template:
             return
-        item = dict(attrs)
         if tag == "html":
             self.language = item.get("lang")
         if item.get("id"):
@@ -165,6 +259,8 @@ class Page(HTMLParser):
             return
         if self._template:
             return
+        if self.honeypots and (self._main or tag == "form"):
+            self.honeypots.end(tag, len(self.main_text))
         if tag == "main":
             self._main = False
         if tag in {"script", "style"} and self._ignore:
@@ -190,7 +286,21 @@ class Page(HTMLParser):
         if self._heading is not None:
             self.headings[self._heading]["text"] += text
         if self._main and not self._ignore:
+            if self.honeypots and self.honeypots.remaining and text.strip():
+                self.honeypots.advance("text", len(self.main_text))
             self.main_text.append(text)
+
+    def editorial_text(self, raw):
+        """Keep all text on stale evidence, including missing or ambiguous control IDs."""
+        if not self.honeypots:
+            return raw, 0
+        matches = self.honeypots.matches
+        if self.honeypots.ambiguous or len(matches) != len(self.honeypots.expected) or len(self.ids) != len(set(self.ids)):
+            return raw, 0
+        parts = self.main_text.copy()
+        for start, end in matches.values():
+            parts[start:end] = [""] * (end - start)
+        return normalized(" ".join(parts)), len(matches)
 
 
 def fetch(url, agent="browser"):
@@ -234,8 +344,12 @@ def effective_policies(page, headers, agent):
             if scope in {None, "*", token}:
                 policies.append(part)
     rules = ", ".join(policies)
+    # Keep parameter values such as "max-image-preview: none" attached to their directive.
+    directives = set(re.split(r"[,\s]+", re.sub(r":\s*", ":", rules.lower())))
+    noindex = bool(directives & {"noindex", "none"})
     return {
-        "noindex": bool(re.search(r"(?:^|[,\s])(?:noindex|none)(?=$|[,\s])", rules, re.I)),
+        "noindex": noindex,
+        "consistent_index_rules": not (noindex and "index" in directives),
         "snippets_allowed": not bool(re.search(r"(?:^|[,\s])nosnippet(?=$|[,\s])|\bmax-snippet\s*:\s*0(?=$|[,\s])", rules, re.I)),
     }
 
@@ -281,28 +395,36 @@ def required_schema_types(values):
 
 
 def inspect(job):
-    """Audit current native URLs; forms remain observations rather than SEO requirements."""
+    """Audit public URLs, checking form markup only for explicitly reviewed exceptions."""
     url, item, agent, mode, robots = job[:5]
     constraints = job[5] if len(job) > 5 else {}
     response = fetch(url, agent)
-    page = Page()
+    fields = item.get("verified_hidden_honeypots", [])
+    html = response["headers"].get("content-type", "").lower().split(";")[0].strip() == "text/html"
+    complete = html and response["status"] == 200 and not response.get("truncated")
+    page = Page(fields if complete and response["final_url"] == url else ())
     page.feed(response["body"])
+    raw = normalized(" ".join(page.main_text))
+    editorial, excluded = page.editorial_text(raw)
     policy = effective_policies(page, response["headers"], agent)
     allowed = robots.can_fetch(agent if agent != "browser" else "*", url)
     indexable = item.get("expected_indexable", True)
     checks = {
         "http_200": response["status"] == 200,
-        "html_content_type": response["headers"].get("content-type", "").lower().split(";")[0].strip() == "text/html",
+        "html_content_type": html,
         "one_h1": sum(row["level"] == "h1" for row in page.headings) == 1,
         "language_present": bool(page.language and page.language.strip()),
         "unique_ids": len(page.ids) == len(set(page.ids)),
         "title_present": bool(page.title.strip()),
         "one_description": len(page.description) == 1 and bool(page.description[0].strip()),
-        "server_rendered_main": len(normalized(" ".join(page.main_text))) >= constraints.get("minimum_main_characters", 1),
+        "server_rendered_main": len(editorial) >= constraints.get("minimum_main_characters", 1),
+        "consistent_index_rules": policy["consistent_index_rules"],
         "no_mixed_resources": not any(re.search(r"(?:^|[,\s])http://", value) for value in page.resources) if url.startswith("https:") else True,
         "bounded_response": not response.get("truncated", False),
         "valid_schema_json": not any(isinstance(schema, dict) and schema.get("invalid_json") for schema in page.schemas),
     }
+    if fields:
+        checks["verified_honeypots_match"] = excluded == len(fields)
     if mode == "staging" or not indexable:
         checks["stage_indexing_guard" if mode == "staging" else "utility_noindex"] = policy["noindex"]
     else:
@@ -340,9 +462,12 @@ def inspect(job):
         "search_snippets_allowed": policy["snippets_allowed"], "robots_allowed": allowed,
         "canonical": [safe_link(value, url) for value in page.canonicals], "open_graph": {key: [safe_link(value, url) if key in {"og:url", "og:image"} else value for value in values] for key, values in page.open_graph.items()},
         "metadata_signature_sha256": sha256(json.dumps(signature, ensure_ascii=False, sort_keys=True).encode()).hexdigest(),
-        "main_text_signature_sha256": sha256(normalized(" ".join(page.main_text)).encode()).hexdigest(),
-        "main_text_characters": len(normalized(" ".join(page.main_text))), "main_text_without_JS": True,
-        "observations": {"form_count": page.forms}, "same_origin_links": sorted(internal) if agent == "browser" else [],
+        "main_text_signature_sha256": sha256(raw.encode()).hexdigest(),
+        "main_text_characters": len(raw), "main_text_without_JS": True,
+        "editorial_text_signature_sha256": sha256(editorial.encode()).hexdigest(),
+        "editorial_text_characters": len(editorial),
+        "observations": {"form_count": page.forms, "excluded_honeypots": excluded},
+        "same_origin_links": sorted(internal) if agent == "browser" else [],
         "internal_fragments": fragments if agent == "browser" else [], "ids": page.ids if agent == "browser" else [],
         "external_link_policy_failures": sorted(set(external_errors)), "response_error": response.get("error"),
     }
@@ -441,6 +566,8 @@ def load_inventory(path, base):
         item = {"url": public_url(row.get("url"), base), "expected_indexable": row.get("expected_indexable", True)}
         if "expected_language" in row:
             item["expected_language"] = expected_language(row["expected_language"])
+        if "verified_hidden_honeypots" in row:
+            item["verified_hidden_honeypots"] = verified_honeypots(row["verified_hidden_honeypots"])
         items.append(item)
     if len({row["url"] for row in items}) != len(items):
         raise ValueError("Inventory contains duplicate URLs.")
@@ -464,13 +591,21 @@ def link_findings(pages, expected, base):
     return {"missing_internal_fragments": missing, "potential_orphan_urls": sorted(set(expected) - incoming - {base}), "linked_internal_urls_outside_inventory": sorted(outside)}
 
 
+def equivalence(pages, key):
+    """Compare signatures across the requested profiles in a single pass per metric."""
+    signatures = {}
+    for page in pages:
+        signatures.setdefault(page["url"], set()).add(page[key])
+    return {url: len(values) == 1 for url, values in signatures.items()}
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--mode", choices=["staging", "live"], default="staging")
     parser.add_argument("--inventory", type=Path, help="Current native JSON URL inventory; mandatory on Stage.")
     parser.add_argument("--expected-language", help="Optional HTML language for all URLs; an inventory row can select its own language.")
-    parser.add_argument("--minimum-main-characters", type=int, default=1, help="Explicit meaningful server-text threshold (1–100000); default checks for nonempty main content.")
+    parser.add_argument("--minimum-main-characters", type=int, default=1, help="Minimum server text after verified honeypot exclusions (1–100000, default 1).")
     parser.add_argument("--required-schema-type", action="append", default=[], help="Optional expected JSON-LD type; repeat for each factual project requirement.")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
@@ -505,8 +640,9 @@ def main():
     jobs = [(item["url"], item, agent, args.mode, robots, constraints) for item in items for agent in AGENTS]
     with ThreadPoolExecutor(max_workers=2) as executor:
         pages = list(executor.map(inspect, jobs))
-    variants = {url: len({page["metadata_signature_sha256"] for page in pages if page["url"] == url}) == 1 for url in expected}
-    main_text_variants = {url: len({page["main_text_signature_sha256"] for page in pages if page["url"] == url}) == 1 for url in expected}
+    variants = equivalence(pages, "metadata_signature_sha256")
+    main_text_variants = equivalence(pages, "main_text_signature_sha256")
+    editorial_variants = equivalence(pages, "editorial_text_signature_sha256")
     browser_pages = [page for page in pages if page["agent"] == "browser"]
     duplicate_titles = [title for title, count in Counter(page["title"] for page in browser_pages).items() if title and count > 1]
     duplicate_descriptions = [value for value, count in Counter(page["description"][0] if page["description"] else "" for page in browser_pages).items() if value and count > 1]
@@ -519,6 +655,8 @@ def main():
     failures = sum(len(page["errors"]) for page in pages)
     passed = not (failures or duplicate_titles or duplicate_descriptions or links["missing_internal_fragments"] or not all(variants.values()) or missing["status"] != 404 or args.mode == "live" and (sitemap_missing or sitemap["errors"]))
     summary = {"page_count": len(items), "anonymous_GET_checks": len(pages), "page_check_failures": failures, "duplicate_titles": duplicate_titles, "duplicate_descriptions": duplicate_descriptions, **links, "agent_metadata_equivalent": all(variants.values()), "agent_main_text_equivalent": all(main_text_variants.values()), "social_preview_image_complete": all(page["open_graph"].get("og:image") for page in browser_pages), "native_404": missing["status"] == 404, "staging_noindex_preserved": all(page["noindex"] for page in pages) if args.mode == "staging" else None, "indexability_controls_pass": passed if args.mode == "live" else False}
+    summary["agent_editorial_text_equivalent"] = all(editorial_variants.values())
+    summary["excluded_honeypots"] = sum(page["observations"]["excluded_honeypots"] for page in pages)
     report = {
         "checked_at": datetime.now(timezone.utc).isoformat(), "base_url": base, "mode": args.mode,
         "inventory": inventory, "project_constraints": constraints, "network_scope": "offline_loopback_QA" if location.hostname in {"localhost", "127.0.0.1"} else "HTTP_from_audit_host_only",
@@ -526,6 +664,7 @@ def main():
         "training_crawler_preferences": {agent: robots.can_fetch(agent, base) for agent in ["GPTBot", "ClaudeBot"]},
         "sitemap": sitemap, "sitemap_missing_expected_urls": sitemap_missing, "user_agent_metadata_equivalence": variants,
         "user_agent_main_text_equivalence": main_text_variants,
+        "user_agent_editorial_text_equivalence": editorial_variants,
         "not_found": {"status": missing["status"], "noindex_observed": missing_policy["noindex"], "note": "A genuine 404 is not indexable; an additional noindex directive is not mandatory."},
         "pages": pages, "sources": SOURCE_DOCS,
         "limits": [
@@ -536,6 +675,7 @@ def main():
             "Training crawler preferences are separate from search crawler access.",
             "Live acceptance also needs real crawler/WAF access and Search Console inspection.",
             "Form counts and potential orphans are observations; no form submission or additional link crawl occurs.",
+            "Editorial text excludes only the specified Gravity Forms fields. Verify their visibility separately in a browser.",
             "Metadata parity is a check. Main-text parity is a separate observation: live metrics may change between GETs; any difference needs review, and a pass does not prove full content equivalence.",
             "A sitemap-only inventory cannot reveal pages absent from that sitemap; compare native WordPress inventory for completeness.",
             "Query/credential URLs and nontrivial fragments are not fetched or emitted; utility capability links are outside this audit.",

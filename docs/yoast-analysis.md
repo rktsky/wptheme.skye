@@ -334,6 +334,21 @@ in Yoast speichern, den Editor neu öffnen und die öffentliche Ausgabe prüfen.
 Der [Test](../tests/yoast-social-images.php) vergleicht die gespeicherten
 Felder zusätzlich mit der [Yoast Surfaces API](https://developer.yoast.com/customization/apis/surfaces-api/).
 
+### Gemeinsame Uploads bei mehreren Sprachen
+
+Ein [Sprachfilter für `home_url`](https://developer.wordpress.org/reference/hooks/home_url/)
+kann die Startseite unter `/fr/` ausgeben, während beide Sprachen Bilder
+aus `/wp-content/uploads/` verwenden. Die CLI prüft den Uploadpfad deshalb
+gegen die [WordPress-Option `home`](https://developer.wordpress.org/reference/functions/get_option/)
+der aktuellen Website. Ein Unterverzeichnis gehört zur Adresse. Eine Website
+unter `/wp/` umfasst beispielsweise keinen benachbarten Pfad `/wp-content/`.
+
+Prüfe pro Sprache die gewählte Anhang-ID und die tatsächlich ausgegebene
+Bildadresse. Vergleiche bei einem gemeinsamen Foto den Alternativtext des
+jeweiligen Anhangs mit dem Bild im Beitrag und mit `og:image:alt`, falls das
+Projekt diesen Wert ausgibt. Die CLI bewertet die Datei. Die sprachliche
+Zuordnung des Alternativtexts lässt sich daraus allein nicht ableiten.
+
 ### Bildwahl ohne weitere Eingabe
 
 Der [Browsertest](../tests/browser-yoast.cjs) läuft über

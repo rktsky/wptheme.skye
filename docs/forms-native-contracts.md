@@ -98,6 +98,27 @@ Knopf aus. Brich beide Dialoge ohne Dateiauswahl ab und prüfe den Fokus
 danach. Leite eine allfällige Positionskorrektur aus der betroffenen
 Projekteinbettung ab. [Datei-Upload in Gravity Forms](https://docs.gravityforms.com/file-upload/).
 
+### Formularvorschau ohne Upload
+
+Zeigt ein Projekt einen echten Formularentwurf nur zur Ansicht, muss es
+Uploads und das Absenden auch serverseitig ausschliessen. Kennzeichne die
+Vorschau sichtbar ausserhalb der gesperrten Fläche. Setze
+[`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute)
+in dieser Ansicht auf die gemeinsame Hülle des
+[Dateifelds](https://docs.gravityforms.com/file-upload/).
+Plupload kann das native Eingabefeld nach der Initialisierung neben der
+sichtbaren Ablagefläche einfügen. Dann reicht eine Sperre am Knopf allein
+nicht aus.
+
+Prüfe nach der Initialisierung und nach einem Breitenwechsel, ob das echte
+`input[type="file"]` innerhalb der gesperrten Hülle liegt. Teste mit
+`document.elementFromPoint()` die Fläche über dem Knopf und neben der
+Ablagefläche. Das Feld darf weder Zeigerziel sein noch per Tab oder
+`focus()` den Fokus erhalten. Kontrolliere auch den Dateidialog und die
+Netzwerkanfragen. Ohne JavaScript muss die Vorschau ebenfalls gesperrt bleiben.
+Öffne im regulären Formular zum Gegencheck den nativen Dialog mit Maus und
+Tastatur und brich ihn jeweils ab. Die Bedienung dort übernimmt Gravity Forms.
+
 ### Formulare in geschlossenen Bereichen
 
 Ein echtes `details` kann geschlossen sein, obwohl ein Element darin einen

@@ -1,5 +1,69 @@
 # Tatsächlicher Prüfnachweis
 
+## Crawler und Formulartexte
+
+Am 26.12.2026 bestanden die 46 [Offlineprüfungen](../tools/test-audit-crawlers.py)
+mit Python 3.9.6, 3.10.18, 3.14.8 und 3.15.0. Der Test für abgewiesene
+Weiterleitungen übergibt einen lesbaren Antwortstrom und kontrolliert
+dessen Schliessung. Unter 3.9.6 fehlte dieser Strom beim Schliessen des
+ursprünglichen Testfehlers. Die Weiterleitungsregeln blieben unverändert.
+
+Auf einer isolierten WordPress-7.1.4-Installation mit PHP 8.3.37 und
+Gravity Forms 3.3.0 erzeugte ein [temporäres Formular](https://docs.gravityforms.com/creating-forms-with-the-gfapi/)
+sechs HTML-Ausgaben. Beim ersten CLI-Versuch fehlte `HTTP_HOST`. Gravity Forms
+meldete dafür einen leeren Pfad bei `basename()`. Mit vollständiger lokaler
+Request-Adresse liefen alle sechs Ausgaben ohne Meldung. Das Originalplugin
+blieb unverändert. Es wurde kein Formular abgesendet.
+
+In Chrome 159.0.8154.113 auf macOS 14.8.3 bei deaktiviertem JavaScript war
+der Honeypot ohne Styles sichtbar. Mit `gravity-forms-theme-foundation.min.css`
+hatten Feldhülle und Eingabe in allen sechs Ausgaben bei 390 und 1440 CSS-Pixeln
+keine Anzeigefläche. Das normale Label blieb sichtbar. Die Messung gilt
+für diese lokale Einbettung.
+
+Der [Crawler](crawler-audit.md#rohtext-und-redaktioneller-vergleich) las die
+Ausgaben über Loopback mit seinen sechs Profilen. Der Rohvergleich erkannte
+in allen Versuchen Unterschiede. Mit der bestätigten Feld-ID stimmten die
+redaktionellen Texte überein. Ohne diese Angabe oder nach Änderung eines
+regulären Labels wichen sie ab. Ein nur für Googlebot gesetzter
+`index`-Header bei allgemeinem `noindex` führte genau für dieses Profil
+zum Fehler und zum Endstatus 1. Die CI ruft nur die Offlineprüfungen auf.
+Der lokale HTTP-Vergleich mit Originalausgaben lief separat.
+
+## Archivlink und gespeicherte Regeln
+
+Am 26.12.2026 erzeugte WordPress 7.1.4 auf einer isolierten SQLite-Installation
+für einen neu registrierten Testinhaltstyp den Archivlink `/fr/exemples/`.
+Bei WP-CLI 2.12.0 zeigte der erste Treffer von `wp rewrite list --match=fr/exemples/`
+auf `pagename`. Die im Speicher erzeugten Regeln führten bereits zu
+`post_type=skye_sample`. Die gespeicherte Option blieb im Probelauf unverändert.
+Nach einmaligem `wp rewrite flush` ergaben die Regelliste und
+[`WP::parse_request()`](https://developer.wordpress.org/reference/classes/wp/parse_request/)
+den erwarteten Inhaltstyp. Der Test verwendete einen festen Sprachpfad.
+Die [Abnahme der tatsächlichen Übersetzungen und Zugriffsrechte](seo-acceptance.md#übersetzte-archive)
+erfolgt im Projekt.
+
+## Gemeinsame Social-Bilder auf übersetzten Seiten
+
+Am 26.12.2026 scheiterte die [Bildprüfung](../tests/yoast-social-images.php)
+ausgehend von `e8bf575` auf WordPress 7.1.4 mit Yoast SEO 28.8. Sobald ein
+[Filter](https://developer.wordpress.org/reference/hooks/home_url/) die Startseite
+unter `/fr/` ausgab, lieferte die Prüfung für beide Kanäle `review`.
+Mit der [konfigurierten Website-Adresse](yoast-analysis.md#gemeinsame-uploads-bei-mehreren-sprachen)
+blieb das fehlende PNG für Open Graph als `missing-format` erkennbar. Das
+aktuelle GIF für Twitter behielt `current`. Der Rückwechsel gelang. Fremde
+Hosts, unvollständige Adressen und der benachbarte Pfad `/wp/` ergaben `review`.
+
+Die Konfiguration wechselte nur für die Prüfung über [`pre_option_home`](https://developer.wordpress.org/reference/hooks/pre_option_option/).
+Der Test bildet den Sprachfilter in WordPress nach. Die Zuordnung von
+Übersetzungen in Polylang und projektspezifische Alt-Texte bleiben Teil der
+Projektabnahme. Auf den isolierten SQLite-Installationen bestanden mit PHP
+8.3.37 je 25 Prüfprozesse für WordPress 6.8.12 und 7.1.4 ohne Yoast. Mit
+Yoast 28.8 auf 7.1.4 bestanden zusätzlich die Bild-, Sprach- und Übersichtstests.
+Die [PHP-Vorgaben](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/)
+und die [Dokumentationsregeln](https://developer.wordpress.org/coding-standards/inline-documentation-standards/php/)
+gelten auch für die Testfilter.
+
 ## Editorcache und Yoast
 
 Am 24.12.2026 lief die [Editorprüfung](yoast-analysis.md#editor-mit-und-ohne-http-cache)

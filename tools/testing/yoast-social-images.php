@@ -29,6 +29,7 @@ function skye_check_yoast_social_images( int $post_id ): array {
 
 /**
  * Restrict format comparisons to a verified local attachment and a sibling with the same stem.
+ * Use the configured site root because filters can add a language path to public home links.
  * Only a known image suffix can come from the preview URL. A missing sibling warrants a visual
  * check against the previous image, as filenames alone cannot establish editorial intent.
  *
@@ -49,10 +50,15 @@ function skye_yoast_image_status( $saved, $id ): string {
 		return 'review';
 	}
 	$uploads = wp_get_upload_dir();
+	$home = get_option( 'home' );
+	$site = is_string( $home ) ? wp_parse_url( $home ) : false;
+	if ( empty( $site['host'] ) || ! in_array( $site['scheme'] ?? '', array( 'http', 'https' ), true ) ||
+		$uploads['error'] || ! str_starts_with( $uploads['baseurl'] . '/', trailingslashit( $home ) ) ) {
+		return 'review';
+	}
 	$metadata = wp_get_attachment_metadata( $id, true );
 	$file = $metadata['file'] ?? '';
-	if ( ! is_string( $file ) || '' === $file || preg_match( '~[\\\\:%?#\x00-\x1f]|(?:^|/)\.{0,2}(?:/|$)~', $file ) ||
-		$uploads['error'] || ! str_starts_with( $uploads['baseurl'] . '/', home_url( '/' ) ) ) {
+	if ( ! is_string( $file ) || '' === $file || preg_match( '~[\\\\:%?#\x00-\x1f]|(?:^|/)\.{0,2}(?:/|$)~', $file ) ) {
 		return 'review';
 	}
 	$url = $uploads['baseurl'] . '/' . $file;

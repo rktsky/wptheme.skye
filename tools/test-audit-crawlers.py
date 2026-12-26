@@ -42,6 +42,20 @@ def robots(text="User-agent: *\nAllow: /\n"):
     return parser
 
 
+def form(label="Company", field="Message"):
+    """Model the native field relationships without storing a real form or its hidden values."""
+    return (
+        '<form id="gform_7" data-formid="7"><div id="gform_fields_7" class="gform_fields">'
+        '<div id="field_7_9" class="gfield gfield--type-honeypot gform_validation_container">'
+        '<label id="gfield_label_7_9" class="gfield_label gform-field-label" for="input_7_9">'
+        f'<span class="gform-field-label__text">{label}</span></label>'
+        '<div class="gfield_description" id="gfield_description_7_9">Validation only</div>'
+        '<div class="ginput_container"><input type="text" name="input_9" id="input_7_9" '
+        'value="" autocomplete="new-password"/></div></div>'
+        f'<label for="message">{field}</label><textarea id="message"></textarea></div></form>'
+    )
+
+
 class SitemapTests(TestCase):
     """Do not confuse image locations, extension namespaces or malformed XML with pages."""
 
@@ -100,6 +114,12 @@ class InventoryTests(TestCase):
             path.write_text(json.dumps(data))
             return AUDIT.load_inventory(path, BASE)
 
+    def test_only_explicit_native_field_ids_are_allowed_before_requests(self):
+        for bad in [None, "field_7_9", [True], ["field_07_9"], ["field_7_0"], ["field_7_9"] * 2, ["input_7_9"], ["field_7_9", "field_7_8"]]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.load({"schema_version": 1, "base_url": BASE,
+                           "pages": [{"url": BASE, "verified_hidden_honeypots": bad}]})
+
     def test_native_pages_and_archive_no_seed_or_private_metadata(self):
         items, source = self.load({"schema_version": 1, "base_url": BASE, "captured_at": "2026-11-06T16:00:00Z", "pages": [{"url": BASE, "id": 42, "post_type": "page", "private": "not copied"}], "archives": [{"url": BASE + "references/"}, {"url": BASE + "utility/", "expected_indexable": False}]})
         self.assertEqual(3, len(items))
@@ -140,19 +160,19 @@ class PolicyTests(TestCase):
         page = self.parse('<meta name="GOOGLEBOT" content="noindex,nosnippet"><meta name="robots" content="follow">')
         self.assertTrue(AUDIT.effective_policies(page, {}, "Googlebot")["noindex"])
         for agent in ("browser", "bingbot", "OAI-SearchBot"):
-            self.assertEqual({"noindex": False, "snippets_allowed": True}, AUDIT.effective_policies(page, {}, agent))
+            self.assertEqual({"noindex": False, "snippets_allowed": True, "consistent_index_rules": True}, AUDIT.effective_policies(page, {}, agent))
 
     def test_repeated_headers_reset_scope_and_preserve_restrictive_combination(self):
         page = self.parse("")
         headers = {"x-robots-tag": ["googlebot: noindex, nosnippet", "max-snippet: 0"]}
-        self.assertEqual({"noindex": True, "snippets_allowed": False}, AUDIT.effective_policies(page, headers, "Googlebot"))
-        self.assertEqual({"noindex": False, "snippets_allowed": False}, AUDIT.effective_policies(page, headers, "bingbot"))
+        self.assertEqual({"noindex": True, "snippets_allowed": False, "consistent_index_rules": True}, AUDIT.effective_policies(page, headers, "Googlebot"))
+        self.assertEqual({"noindex": False, "snippets_allowed": False, "consistent_index_rules": True}, AUDIT.effective_policies(page, headers, "bingbot"))
 
     def test_multiple_named_scopes_and_global_header(self):
         page = self.parse('<meta name="robots" content="index,follow">')
         headers = {"x-robots-tag": ["googlebot: noindex, OAI-SearchBot: nosnippet", "noarchive"]}
-        self.assertEqual({"noindex": False, "snippets_allowed": False}, AUDIT.effective_policies(page, headers, "OAI-SearchBot"))
-        self.assertEqual({"noindex": False, "snippets_allowed": True}, AUDIT.effective_policies(page, headers, "bingbot"))
+        self.assertEqual({"noindex": False, "snippets_allowed": False, "consistent_index_rules": True}, AUDIT.effective_policies(page, headers, "OAI-SearchBot"))
+        self.assertEqual({"noindex": False, "snippets_allowed": True, "consistent_index_rules": True}, AUDIT.effective_policies(page, headers, "bingbot"))
 
     def test_none_and_zero_snippet_not_zero_prefix(self):
         for value, blocked in [("max-snippet:0", True), ("max-snippet: 0, follow", True), ("max-snippet: 01", False), ("max-snippet:100", False)]:
@@ -185,6 +205,94 @@ class RenderingTests(TestCase):
         mismatched = self.inspect(body, constraints={"expected_language": "fr", "required_schema_types": ["Organization"]})
         self.assertIn("expected_language", mismatched["errors"])
         self.assertIn("schema_type_Organization", mismatched["errors"])
+
+    def test_conflicting_index_rules_fail_even_on_protected_pages(self):
+        for meta, header in [("index,follow", "noindex"), ("noindex", "INDEX"), ("none", "index")]:
+            for mode in ("live", "staging"):
+                with self.subTest(meta=meta, mode=mode):
+                    page = self.inspect(html(f'<meta name="robots" content="{meta}">'), mode=mode,
+                                        item={"expected_indexable": False}, headers={"x-robots-tag": [header]})
+                    self.assertTrue(page["noindex"])
+                    self.assertEqual(["consistent_index_rules"], page["errors"])
+
+    def test_conflicts_respect_agent_scopes_and_explicit_rules(self):
+        headers = {"x-robots-tag": ["googlebot: noindex, nosnippet", "max-snippet: 12"]}
+        body = html('<meta name="robots" content="index,follow">')
+        self.assertIn("consistent_index_rules", self.inspect(body, agent="Googlebot", headers=headers)["errors"])
+        self.assertEqual([], self.inspect(body, agent="bingbot", headers=headers)["errors"])
+        for directive in ("noindex", "follow", "noimageindex", "indexifembedded"):
+            page = self.inspect(html(f'<meta name="robots" content="{directive}">'), mode="staging",
+                                headers={"x-robots-tag": "noindex"})
+            self.assertEqual([], page["errors"])
+
+    def test_verified_honeypot_is_excluded_only_from_the_editorial_comparison(self):
+        verified = {"verified_hidden_honeypots": ["field_7_9"]}
+        first = self.inspect(html(links=form()), item=verified)
+        second = self.inspect(html(links=form("Email")), item=verified)
+        edited = self.inspect(html(links=form("Email", "Subject")), item=verified)
+        raw = self.inspect(html(links=form()))
+        self.assertEqual(raw["main_text_signature_sha256"], first["main_text_signature_sha256"])
+        self.assertNotEqual(first["main_text_signature_sha256"], second["main_text_signature_sha256"])
+        self.assertEqual(first["editorial_text_signature_sha256"], second["editorial_text_signature_sha256"])
+        self.assertNotEqual(second["editorial_text_signature_sha256"], edited["editorial_text_signature_sha256"])
+        self.assertEqual(1, first["observations"]["excluded_honeypots"])
+        self.assertEqual(0, raw["observations"]["excluded_honeypots"])
+        self.assertEqual(raw["main_text_signature_sha256"], raw["editorial_text_signature_sha256"])
+        self.assertNotIn("Validation only", json.dumps(first))
+        short = self.inspect(html(links=form()), item=verified, constraints={"minimum_main_characters": first["main_text_characters"]})
+        self.assertIn("server_rendered_main", short["errors"])
+
+    def test_preview_value_none_cannot_supply_a_stage_indexing_guard(self):
+        body = html('<meta name="robots" content="index, max-image-preview: none">')
+        self.assertEqual([], self.inspect(body)["errors"])
+        headers = {"x-robots-tag": ["Googlebot: max-image-preview: none", "max-snippet: 0"]}
+        stage = self.inspect(html(), mode="staging", agent="Googlebot", headers=headers)
+        self.assertFalse(stage["noindex"])
+        self.assertEqual(["stage_indexing_guard"], stage["errors"])
+        self.assertFalse(stage["search_snippets_allowed"])
+
+    def test_approval_does_not_follow_redirects_or_incomplete_responses(self):
+        item = {"verified_hidden_honeypots": ["field_7_9"]}
+        original = response(html(links=form()))
+        for change in ({"final_url": BASE + "new/"}, {"truncated": True}, {"status": 404},
+                       {"headers": {"content-type": "application/json"}}):
+            with self.subTest(change=change), patch.object(AUDIT, "fetch", return_value={**original, **change}):
+                result = AUDIT.inspect((BASE, item, "browser", "live", robots()))
+                self.assertIn("verified_honeypots_match", result["errors"])
+                self.assertEqual(result["main_text_signature_sha256"], result["editorial_text_signature_sha256"])
+
+    def test_independent_forms_match_but_nested_forms_are_ambiguous(self):
+        other = form().replace("_7", "_8").replace('data-formid="7"', 'data-formid="8"').replace("message", "another")
+        below = '<div class="gfield_description" id="gfield_description_8_9">Validation only</div>'
+        other = other.replace(below, "").replace("/></div>", "/></div>" + below)
+        item = {"verified_hidden_honeypots": ["field_7_9", "field_8_9"]}
+        valid = self.inspect(html(links=form() + other), item=item)
+        self.assertEqual([], valid["errors"])
+        self.assertEqual(2, valid["observations"]["excluded_honeypots"])
+        for content in ('<form id="other">' + form() + '</form>' + other, form() + other.replace("input_8_9", "input_9_9")):
+            page = self.inspect(html(links=content), item=item)
+            self.assertEqual(0, page["observations"]["excluded_honeypots"])
+            self.assertIn("verified_honeypots_match", page["errors"])
+
+    def test_unverified_or_changed_fields_keep_the_full_text(self):
+        for before, after in [
+            ('id="gform_7"', 'id="gform_8"'), ('data-formid="7"', 'data-formid="8"'),
+            ("gfield--type-honeypot", "gfield--type-text"), ("gform_validation_container", "other"),
+            ('for="input_7_9"', 'for="input_7_8"'), ('name="input_9"', 'name="input_8"'),
+            ('type="text"', 'type="email"'), ('value=""', 'value="private"'),
+            ('id="field_7_9"', 'style="display:block" id="field_7_9"'),
+            ("Company", "Company<a href='/'>Link</a>"), ("</form>", ""),
+            ('<form id="gform_7"', '<form id="outer"><form id="gform_7"'),
+            ('id="field_7_9"', 'id="other" id="field_7_9"'),
+            ("</form>", '</form><div id="field_7_9">Different</div>'),
+        ]:
+            with self.subTest(before=before, after=after):
+                page = self.inspect(html(links=form().replace(before, after)),
+                                    item={"verified_hidden_honeypots": ["field_7_9"]})
+                self.assertEqual(0, page["observations"]["excluded_honeypots"])
+                self.assertIn("verified_honeypots_match", page["errors"])
+                self.assertEqual(page["main_text_signature_sha256"], page["editorial_text_signature_sha256"])
+                self.assertNotIn("private", json.dumps(page))
 
     def test_inventory_locale_overrides_explicit_global_language(self):
         page = self.inspect(html().replace('lang="de-CH"', 'lang="fr-CH"'), item={"expected_language": "fr-CH"}, constraints={"expected_language": "en"})
@@ -254,8 +362,9 @@ class RenderingTests(TestCase):
         handler = AUDIT.ScopedRedirect()
         for target in ["https://other.test/", "https://user:secret@example.test/", BASE + "?cap=secret"]:
             with self.subTest(target=target), self.assertRaises(HTTPError) as error:
-                handler.redirect_request(Request(BASE), None, 302, "Found", {}, target)
+                handler.redirect_request(Request(BASE), BytesIO(), 302, "Found", {}, target)
             error.exception.close()
+            self.assertTrue(error.exception.fp.closed)
         self.assertEqual(BASE + "new/", handler.redirect_request(Request(BASE), None, 302, "Found", {}, BASE + "new/").full_url)
 
 
@@ -300,6 +409,26 @@ class CLITests(TestCase):
         with patch("sys.argv", ["audit", "--base-url", BASE, "--mode", "live", "--output", "/unused.json"]), patch.object(AUDIT, "fetch", return_value=response("<html>not XML")), redirect_stderr(StringIO()) as stderr, self.assertRaises(SystemExit):
             AUDIT.main()
         self.assertIn("not valid XML", stderr.getvalue())
+
+    def test_per_url_text_reports_keep_raw_variation_and_count_each_exclusion(self):
+        def get(url, agent="browser"):
+            if url == BASE:
+                return response(html('<meta name="robots" content="noindex">', form(agent)))
+            return response("", 404)
+
+        with TemporaryDirectory() as directory:
+            source, output = Path(directory) / "inventory.json", Path(directory) / "report.json"
+            row = {"url": BASE, "verified_hidden_honeypots": ["field_7_9"]}
+            source.write_text(json.dumps({"schema_version": 1, "base_url": BASE, "pages": [row]}))
+            argv = ["audit", "--base-url", BASE, "--inventory", str(source), "--output", str(output)]
+            with patch("sys.argv", argv), patch.object(AUDIT, "fetch", side_effect=get), redirect_stdout(StringIO()):
+                AUDIT.main()
+            report = json.loads(output.read_text())
+            self.assertFalse(report["summary"]["agent_main_text_equivalent"])
+            self.assertTrue(report["summary"]["agent_editorial_text_equivalent"])
+            self.assertEqual({BASE: False}, report["user_agent_main_text_equivalence"])
+            self.assertEqual({BASE: True}, report["user_agent_editorial_text_equivalence"])
+            self.assertEqual(len(AUDIT.AGENTS), report["summary"]["excluded_honeypots"])
 
 
 class ProjectConstraintTests(TestCase):
