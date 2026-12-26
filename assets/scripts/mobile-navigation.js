@@ -45,7 +45,9 @@ function initializeNavigation(root) {
 	const linksPanel = root.querySelector('.skye-navigation-dialog-links');
 	const breakpoint = Number(root.dataset.skyeNavigationBreakpoint);
 	if (!opener || !dialog || !closeButton || !fallback || ![768, 992, 1200].includes(breakpoint) || opener.getAttribute('aria-controls') !== dialog.id) return null;
-	const desktop = window.matchMedia('(min-width: ' + breakpoint + 'px)');
+	const desktopQuery = '(min-width: ' + breakpoint + 'px)';
+	// WebKit can deliver a click before the registered query reports the new width.
+	const isDesktop = () => window.matchMedia(desktopQuery).matches;
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 	let state = 'closed';
 	let brand = null;
@@ -122,10 +124,10 @@ function initializeNavigation(root) {
 			if (window.location.hash !== hash) window.location.hash = hash;
 			target.focus({preventScroll: true});
 			target.scrollIntoView({behavior: reducedMotion.matches ? 'instant' : 'auto', block: 'start'});
-		} else if (desktop.matches && closeReason === 'breakpoint') {
+		} else if (isDesktop() && closeReason === 'breakpoint') {
 			const links = [...root.querySelectorAll('.skye-navigation-desktop a[href]')].filter(link => link.getClientRects().length);
 			(links.find(link => link.href === focusedHref) || links[0])?.focus({preventScroll: true});
-		} else if (!desktop.matches && opener.isConnected) {
+		} else if (!isDesktop() && opener.isConnected) {
 			opener.focus({preventScroll: true});
 		}
 		announce('closed', closeReason);
@@ -143,12 +145,12 @@ function initializeNavigation(root) {
 		if (destination) afterClose = destination;
 		closeReason = reason;
 		if (state === 'closing') {
-			if (desktop.matches || reducedMotion.matches) finishedClose();
+			if (isDesktop() || reducedMotion.matches) finishedClose();
 			return;
 		}
 		state = 'closing';
 		const ticket = ++lifecycle;
-		if (reducedMotion.matches || desktop.matches) {
+		if (reducedMotion.matches || isDesktop()) {
 			finishedClose();
 			return;
 		}
@@ -170,7 +172,7 @@ function initializeNavigation(root) {
 	 * @returns {void} A failed native activation restores the functional details fallback.
 	 */
 	function open() {
-		if (state !== 'closed' || desktop.matches) return;
+		if (state !== 'closed' || isDesktop()) return;
 		moveBrand();
 		try {
 			dialog.showModal();
@@ -231,8 +233,8 @@ function initializeNavigation(root) {
 			close('link');
 		}
 	});
-	desktop.addEventListener('change', () => {
-		if (desktop.matches) {
+	window.matchMedia(desktopQuery).addEventListener('change', () => {
+		if (isDesktop()) {
 			afterClose = null;
 			close('breakpoint');
 			fallback.open = false;
@@ -243,7 +245,7 @@ function initializeNavigation(root) {
 	fallback.open = false;
 	fallback.hidden = true;
 	opener.hidden = false;
-	if (alreadyExpanded && !desktop.matches) open();
+	if (alreadyExpanded && !isDesktop()) open();
 	return {open, close};
 }
 

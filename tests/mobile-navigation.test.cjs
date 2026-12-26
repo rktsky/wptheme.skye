@@ -118,6 +118,22 @@ test('real controller keeps native fallback, brand identity, modal focus and fra
 	f.desktop.change(true); controller.open(); assert.equal(f.dialog.open, false);
 });
 
+test('one activation uses the current width before the registered media query changes', () => {
+	const f = fixture();
+	const controller = f.initialize();
+	const matchMedia = f.context.window.matchMedia;
+	let wide = true;
+	f.context.window.matchMedia = query => query.includes('min-width') ? {matches: wide} : matchMedia(query);
+	controller.open();
+	assert.equal(f.dialog.open, false, 'the desktop already has visible links');
+	f.desktop.change(true);
+	wide = false;
+	f.event(f.opener, 'click');
+	assert.equal(f.dialog.open, true, 'the first activation after narrowing opens the dialog');
+	controller.close();
+	assert.equal(f.document.activeElement, f.opener, 'focus returns to the visible opener');
+});
+
 test('interrupted animation cannot close a reopened modal; breakpoint cleanup is immediate', async () => {
 	const f = fixture(); f.reduced.matches = false;
 	const controller = f.initialize(); controller.open();
