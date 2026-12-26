@@ -251,6 +251,28 @@ class RenderingTests(TestCase):
         self.assertEqual(["stage_indexing_guard"], stage["errors"])
         self.assertFalse(stage["search_snippets_allowed"])
 
+    def test_only_the_first_html_attribute_can_establish_noindex(self):
+        for attributes in ('name="robots" content', 'name="robots" content CONTENT="noindex"',
+                           'name="robots" content="index" content="noindex"',
+                           'name="other" name="robots" content="noindex"'):
+            with self.subTest(attributes=attributes):
+                page = self.inspect(html(f'<meta {attributes}>'), mode="staging")
+                self.assertEqual(["stage_indexing_guard"], page["errors"])
+        first = self.inspect(html('<meta name="robots" content="noindex" CONTENT="index">'), mode="staging")
+        self.assertEqual([], first["errors"])
+
+    def test_only_html_spaces_separate_honeypot_classes_and_link_relations(self):
+        item = {"verified_hidden_honeypots": ["field_7_9"]}
+        for separator, valid in [("&#9;&#10;&#12;&#13; ", True), ("&nbsp;", False), ("&#8239;", False)]:
+            with self.subTest(separator=separator):
+                fields = form().replace(" gform_validation_container", separator + "gform_validation_container")
+                link = f'<a href="https://else.test/" target="_blank" rel="noopener{separator}noreferrer">More</a>'
+                body = html(links=fields + link).replace('rel="canonical"', f'rel="alternate{separator}canonical"')
+                page = self.inspect(body, item=item)
+                self.assertEqual(int(valid), page["observations"]["excluded_honeypots"])
+                for check in ("verified_honeypots_match", "native_canonical", "external_link_policy"):
+                    self.assertEqual(valid, page["checks"][check], check)
+
     def test_approval_does_not_follow_redirects_or_incomplete_responses(self):
         item = {"verified_hidden_honeypots": ["field_7_9"]}
         original = response(html(links=form()))
@@ -278,6 +300,7 @@ class RenderingTests(TestCase):
         for before, after in [
             ('id="gform_7"', 'id="gform_8"'), ('data-formid="7"', 'data-formid="8"'),
             ("gfield--type-honeypot", "gfield--type-text"), ("gform_validation_container", "other"),
+            ("gfield--type-honeypot", "gfield--type-honeypot gfield--type-text"),
             ('for="input_7_9"', 'for="input_7_8"'), ('name="input_9"', 'name="input_8"'),
             ('type="text"', 'type="email"'), ('value=""', 'value="private"'),
             ('id="field_7_9"', 'style="display:block" id="field_7_9"'),
@@ -285,6 +308,7 @@ class RenderingTests(TestCase):
             ('<form id="gform_7"', '<form id="outer"><form id="gform_7"'),
             ('id="field_7_9"', 'id="other" id="field_7_9"'),
             ("</form>", '</form><div id="field_7_9">Different</div>'),
+            ("</form>", '</form><div id="field_7_9" id="other">Different</div>'),
         ]:
             with self.subTest(before=before, after=after):
                 page = self.inspect(html(links=form().replace(before, after)),

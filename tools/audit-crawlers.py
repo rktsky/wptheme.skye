@@ -40,6 +40,7 @@ SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 MAX_PAGES = 500
 MAX_SITEMAPS = 16
 MAX_BYTES = 2_000_000
+HTML_SPACE = re.compile(r"[ \t\n\f\r]+")
 ROBOT_RULES = {
     "all", "none", "index", "noindex", "follow", "nofollow", "nosnippet",
     "max-snippet", "max-image-preview", "max-video-preview", "noarchive",
@@ -167,8 +168,10 @@ class HiddenHoneypots:
         elif self.remaining:
             self.advance((tag, item), offset)
         elif tag == "div" and item.get("id") == self.field:
-            classes = (item.get("class") or "").split()
-            if set(item) == {"class", "id"} and {"gfield", "gfield--type-honeypot", "gform_validation_container"}.issubset(classes):
+            classes = HTML_SPACE.split(item.get("class", ""))
+            types = {name for name in classes if name.startswith("gfield--type-")}
+            if (set(item) == {"class", "id"} and types == {"gfield--type-honeypot"}
+                    and {"gfield", "gform_validation_container"}.issubset(classes)):
                 self.start_offset = offset
                 self.remaining = honeypot_markup(self.field)
 
@@ -212,7 +215,8 @@ class Page(HTMLParser):
         self._template = 0
 
     def handle_starttag(self, tag, attrs):
-        item = dict(attrs)
+        # HTML keeps the first occurrence and treats a bare attribute as an empty string.
+        item = {key: value or "" for key, value in reversed(attrs)}
         if self.honeypots and not self._template and (self._main or tag == "form"):
             self.honeypots.start(tag, item, len(attrs) != len(item), len(self.main_text))
         if tag == "template":
@@ -243,10 +247,10 @@ class Page(HTMLParser):
                 self.description.append(item.get("content", ""))
             if name == "robots" or name in {agent.lower() for agent in AGENTS if agent != "browser"}:
                 self.robots.append({"agent": name, "content": item.get("content", "")})
-        if tag == "link" and "canonical" in item.get("rel", "").lower().split():
+        if tag == "link" and "canonical" in HTML_SPACE.split(item.get("rel", "").lower()):
             self.canonicals.append(item.get("href"))
         if tag == "a" and item.get("href"):
-            self.links.append({"href": item["href"], "target": item.get("target", ""), "rel": item.get("rel", "").lower().split()})
+            self.links.append({"href": item["href"], "target": item.get("target", ""), "rel": HTML_SPACE.split(item.get("rel", "").lower())})
         for key in {"src", "srcset", "poster"}:
             if item.get(key):
                 self.resources.append(item[key])

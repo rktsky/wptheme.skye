@@ -77,6 +77,12 @@ bleibt der ganze Text erhalten und `verified_honeypots_match` schlägt fehl.
 Prüfe die Sichtbarkeit nach Änderungen an CSS, Formular oder Anbieter erneut.
 Eine reine CSS-Änderung ist am HTML allein nicht erkennbar.
 
+Für `class` und `rel` gelten die [HTML-Trennzeichen](https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#space-separated-tokens).
+Ein geschütztes Leerzeichen zwischen zwei Klassen trennt sie nicht. Die
+Ausnahme entfällt auch dann, wenn die Feldhülle einen zweiten Feldtyp nennt.
+Prüfe bei einer Meldung zur Linkpolicy die tatsächlich ausgelieferten
+Zeichen zwischen `noopener` und `noreferrer`.
+
 | Ergebnis im Bericht | Aussage |
 | --- | --- |
 | `user_agent_main_text_equivalence` | Stimmen die Rohtexte aller Profile je URL überein? |
@@ -96,6 +102,12 @@ gemeinsam aus. Treffen `index` und `noindex` oder `none` aufeinander, bleibt
 die Sperre wirksam und `consistent_index_rules` schlägt fehl. Das gilt auch
 für Stage und für Seiten mit `expected_indexable: false`. Der Wert `none`
 in `max-image-preview: none` betrifft nur die Bildvorschau.
+
+Bei [mehrfach gesetzten Attributen](https://html.spec.whatwg.org/multipage/parsing.html#parse-error-duplicate-attribute)
+zählt wie im Browser das erste. Bei `<meta name="robots" content="index" content="noindex">`
+fehlt deshalb die Sperre. Ein [Attribut ohne Wert](https://html.spec.whatwg.org/multipage/syntax.html#attributes-2)
+liefert eine leere Zeichenkette. Auch `<meta name="robots" content>` schützt
+die Stage allein nicht.
 
 Leite im Projekt die HTTP- und HTML-Ausgabe aus derselben Entscheidung für
 die aufgerufene Route ab. Prüfe die Grundliste und die native Folgeseite
