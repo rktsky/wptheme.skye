@@ -112,6 +112,7 @@ function initializeNavigation(root) {
 		clearTimeout(closeTimer);
 		dialog.removeAttribute('data-skye-navigation-closing');
 		if (dialog.open) dialog.close();
+		dialog.removeAttribute('data-skye-navigation-gutter');
 		opener.setAttribute('aria-expanded', 'false');
 		restoreBrand();
 		const destination = afterClose;
@@ -177,6 +178,10 @@ function initializeNavigation(root) {
 	 */
 	function open() {
 		if (state !== 'closed' || isDesktop()) return;
+		// Only replace space actually occupied by a scrollbar before the scroll lock.
+		if (window.innerWidth > document.documentElement.clientWidth) {
+			dialog.setAttribute('data-skye-navigation-gutter', '');
+		}
 		try {
 			// Let WebKit focus the dialog before moving a link out of a wrapped header.
 			dialog.showModal();
@@ -185,6 +190,7 @@ function initializeNavigation(root) {
 			if (linksPanel) linksPanel.scrollTop = 0;
 		} catch {
 			if (dialog.open) dialog.close();
+			dialog.removeAttribute('data-skye-navigation-gutter');
 			restoreBrand();
 			opener.hidden = true;
 			fallback.hidden = false;

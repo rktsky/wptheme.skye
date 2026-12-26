@@ -84,7 +84,7 @@ function fixture() {
 	const first = new Element('a', {href: 'https://fixture.test/#destination'}); links.append(first);
 	const last = new Element('a', {href: 'https://fixture.test/other/'}); links.append(last);
 	const destination = new Element('h2', {id: 'destination'}); body.append(destination);
-	document = {body, activeElement: opener, querySelectorAll: () => [], getElementById: id => id === 'destination' ? destination : null, createElement: tag => Object.assign(new Element(tag), {style: {}})};
+	document = {body, documentElement: {clientWidth: 390}, activeElement: opener, querySelectorAll: () => [], getElementById: id => id === 'destination' ? destination : null, createElement: tag => Object.assign(new Element(tag), {style: {}})};
 	const media = initial => ({matches: initial, listeners: [], addEventListener(type, callback) { this.listeners.push(callback); }, change(value) { this.matches = value; this.listeners.forEach(callback => callback()); }});
 	const desktop = media(false); const reduced = media(true);
 	const location = {href: 'https://fixture.test/', origin: 'https://fixture.test', pathname: '/', search: '', hash: ''};
@@ -140,15 +140,31 @@ test('open the dialog before moving the brand and preserve its current dimension
 	}
 });
 
+test('reserve only an existing scrollbar gutter and recheck it on every opening', () => {
+	const f = fixture();
+	const controller = f.initialize();
+	f.context.window.innerWidth = 390;
+	for (const width of [375, 390]) {
+		f.document.documentElement.clientWidth = width;
+		controller.open();
+		assert.equal(f.dialog.hasAttribute('data-skye-navigation-gutter'), width < 390);
+		controller.close();
+		f.flush();
+		assert.equal(f.dialog.hasAttribute('data-skye-navigation-gutter'), false);
+	}
+});
+
 test('restore the native menu if activation or moving the brand fails', () => {
 	for (const step of ['showModal', 'append']) {
 		const f = fixture();
 		const controller = f.initialize();
+		f.context.window.innerWidth = 405;
 		const target = step === 'showModal' ? f.dialog : f.slot;
 		target[step] = () => { throw new Error(step); };
 		controller.open();
 		f.flush();
 		assert.equal(f.dialog.open, false);
+		assert.equal(f.dialog.hasAttribute('data-skye-navigation-gutter'), false);
 		assert.deepEqual(f.header.children, [f.brand, f.root]);
 		assert.equal(f.fallback.hidden, false);
 	}

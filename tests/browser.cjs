@@ -88,17 +88,22 @@ async function checkStickyNavigation(page, touch, result) {
 			.main { min-height: 200vh }
 		`});
 		if (!touch) await opener.focus();
-		const {start, bottom} = await page.evaluate(async () => {
+		const {start, bottom, width} = await page.evaluate(async () => {
 			window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'});
 			// A synchronous scrollY can precede WebKit's final scroll position.
 			await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-			return {start: window.scrollY, bottom: document.documentElement.scrollHeight - document.documentElement.clientHeight};
+			return {
+				start: window.scrollY,
+				bottom: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+				width: document.body.offsetWidth,
+			};
 		});
 		assert.ok(start > 0 && Math.abs(start - bottom) <= 1, 'expected the footer before opening at ' + size + '%: ' + start + ' of ' + bottom);
 		if (touch) await opener.tap();
 		else await page.keyboard.press('Enter');
 		await dialog.waitFor();
-		const opened = await page.evaluate(() => window.scrollY);
+		const {opened, openWidth} = await page.evaluate(() => ({opened: window.scrollY, openWidth: document.body.offsetWidth}));
+		assert.equal(openWidth, width, 'the scroll lock must preserve the page width at ' + size + '%');
 		assert.ok(Math.abs(opened - start) <= 1, 'opening moved the page at ' + size + '%: ' + start + ' to ' + opened);
 		const close = dialog.locator('[data-skye-navigation-close]');
 		await close.click({trial: true});
@@ -126,8 +131,8 @@ async function checkStickyNavigation(page, touch, result) {
 		assert.ok(end.focused, 'closing returns focus to the opener');
 		await opener.click({trial: true});
 		await style.evaluate(node => node.remove());
-		result.cases.push({name: 'sticky-navigation', size, touch, bottom, start, opened, end});
-		result.checks += 7;
+		result.cases.push({name: 'sticky-navigation', size, touch, width, openWidth, bottom, start, opened, end});
+		result.checks += 8;
 	}
 }
 
