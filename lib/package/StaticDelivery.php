@@ -176,7 +176,7 @@ final class StaticDelivery {
 	 * @return string Complete style serialization or the untouched native link.
 	 */
 	public function inline_style( $tag, $handle, $href, $media ) {
-		if ( ! has_filter( 'skye_inline_stylesheets' ) || ! self::public_request() || ! class_exists( '\WP_HTML_Tag_Processor' ) ) {
+		if ( ! has_filter( 'skye_inline_stylesheets' ) || ! self::public_request() ) {
 			return $tag;
 		}
 		$plan = apply_filters( 'skye_inline_stylesheets', array() );
@@ -185,13 +185,7 @@ final class StaticDelivery {
 			array_intersect( array_keys( $item->extra ), array( 'rtl', 'conditional', 'alt', 'title', 'path', 'inlined_src' ) ) ) {
 			return $tag;
 		}
-		$processor = new \WP_HTML_Tag_Processor( $tag );
-		if ( ! $processor->next_tag( 'LINK' ) || $processor->get_attribute( 'rel' ) !== 'stylesheet' ||
-			$processor->get_attribute( 'href' ) !== $href || $processor->get_attribute( 'id' ) !== $handle . '-css' ||
-			array_diff( $processor->get_attribute_names_with_prefix( '' ), array( 'id', 'rel', 'href', 'media', 'type' ) ) ) {
-			return $tag;
-		}
-		if ( $processor->next_tag() ) {
+		if ( ! Performance::stylesheet_link( $tag, $handle, $href, $media ) ) {
 			return $tag;
 		}
 		$source = LocalAssets::read( $plan[$handle]['url'], 'css' );

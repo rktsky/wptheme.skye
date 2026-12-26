@@ -734,29 +734,16 @@ class CriticalStyles {
 	 */
 	public function style_tag( $tag, $handle, $href, $media ) {
 		if ( ! $this->enabled || wp_styles()->get_data( $handle, 'skye-after-paint' ) !== true ||
-			! class_exists( '\WP_HTML_Tag_Processor' ) || ! function_exists( 'get_component' ) ) {
+			! function_exists( 'get_component' ) ) {
 			return $tag;
 		}
-		$parser = new \WP_HTML_Tag_Processor( $tag );
-		if ( ! $parser->next_tag( 'LINK' ) || $parser->get_attribute( 'rel' ) !== 'stylesheet' ||
-			$parser->get_attribute( 'href' ) !== $href || $parser->get_attribute( 'media' ) !== $media ) {
-			return $tag;
-		}
-		foreach ( array( 'onload', 'onerror', 'disabled', 'as', 'data-skye-after-paint' ) as $attribute ) {
-			if ( $parser->get_attribute( $attribute ) !== null ) {
-				return $tag;
-			}
-		}
-		$names = $parser->get_attribute_names_with_prefix( '' );
-		if ( ! is_array( $names ) || array_diff( $names, array( 'id', 'rel', 'href', 'type', 'media' ) ) ) {
+		$parser = Performance::stylesheet_link( $tag, $handle, $href, $media );
+		if ( ! $parser ) {
 			return $tag;
 		}
 		$parser->set_attribute( 'rel', 'preload' );
 		$parser->set_attribute( 'as', 'style' );
 		$parser->set_attribute( 'data-skye-after-paint', '1' );
-		if ( $parser->next_tag() ) {
-			return $tag;
-		}
 		$html = skye_component_html( 'assets', 'stylesheet', array( 'preload_html' => $parser->get_updated_html(), 'stylesheet_html' => $tag ) );
 		return $html !== '' ? $html : $tag;
 	}
