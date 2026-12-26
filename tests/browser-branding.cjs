@@ -36,6 +36,8 @@ function nativePalette(primary, secondary) {
 		add_filter('pre_http_request',static function(){throw new RuntimeException('No HTTP.');},PHP_INT_MAX);
 		require_once ABSPATH.'wp-admin/includes/class-wp-screen.php'; require_once ABSPATH.'wp-admin/includes/screen.php'; set_current_screen('dashboard');
 		add_filter('skye_branding_colors',static function()use($argv){return array('primary'=>$argv[3],'secondary'=>$argv[4],'background'=>'#ffffff','text'=>'#181a30');});
+		// The CLI screen omits admin_init. Core needs its color registry when resolving the colors handle.
+		register_admin_color_schemes();
 		do_action('admin_enqueue_scripts','index.php');
 		$variables=implode('',wp_styles()->get_data('skye/backend','after')?:array());
 		ob_start();wp_styles()->do_items(array('skye/backend'));ob_end_clean();
@@ -43,6 +45,7 @@ function nativePalette(primary, secondary) {
 	`;
 	const result = spawnSync(process.env.SKYE_PHP_BINARY || 'php', ['-r', program, site, root, primary, secondary], {encoding: 'utf8'});
 	assert.equal(result.status, 0, result.stderr || result.stdout);
+	assert.equal(result.stderr, '', 'Unexpected PHP output while preparing the toolbar colors.');
 	const model = JSON.parse(result.stdout);
 	assert.ok(model.order.indexOf('colors') >= 0 && model.order.indexOf('colors') < model.order.indexOf('skye/backend'), 'Native color-scheme output precedes the original package stylesheet.');
 	return model;
