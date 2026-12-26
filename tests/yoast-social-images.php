@@ -4,6 +4,28 @@
 require __DIR__ . '/fixtures/yoast-site.php';
 require dirname( __DIR__ ) . '/tools/testing/yoast-social-images.php';
 
+/**
+ * Model a language directory on public links while uploads keep their shared path.
+ *
+ * @since 2026-12-26
+ * @param string $url Unfiltered home URL.
+ * @param string $path Requested link path.
+ * @return string Localised homepage or the unchanged link.
+ */
+function skye_social_translated_home( $url, $path ) {
+	return '/' === $path ? trailingslashit( $url ) . 'fr/' : $url;
+}
+
+/**
+ * Change the configured site for one read without persisting an option.
+ *
+ * @since 2026-12-26
+ * @return string|null Non-matching or incomplete site URL.
+ */
+function skye_social_other_home() {
+	return $GLOBALS['skye_test_home'];
+}
+
 $original_user = get_current_user_id();
 wp_set_current_user( 1 );
 $upload = array();
@@ -75,6 +97,30 @@ try {
 		throw new RuntimeException( 'Report both missing previews without changing the saved selections.' );
 	}
 	update_post_meta( $page, $twitter, $upload['url'] );
+	$choices = array( 'opengraph' => 'missing-format', 'twitter' => 'current' );
+	$home = trailingslashit( get_option( 'home' ) );
+	add_filter( 'home_url', 'skye_social_translated_home', 10, 2 );
+	try {
+		if ( home_url( '/' ) !== $home . 'fr/' || skye_check_yoast_social_images( $page ) !== $choices ) {
+			throw new RuntimeException( 'A translated homepage must not hide shared uploads from either channel.' );
+		}
+	} finally {
+		remove_filter( 'home_url', 'skye_social_translated_home' );
+	}
+	// A site at /wp does not own its sibling /wp-content, even on the same host.
+	foreach ( array( $home . 'wp', 'https://other.invalid/', '', 'http://', null ) as $skye_test_home ) {
+		add_filter( 'pre_option_home', 'skye_social_other_home' );
+		try {
+			if ( skye_check_yoast_social_images( $page ) !== $both ) {
+				throw new RuntimeException( 'Only uploads under the configured site may be classified.' );
+			}
+		} finally {
+			remove_filter( 'pre_option_home', 'skye_social_other_home' );
+		}
+	}
+	if ( home_url( '/' ) !== $home || skye_check_yoast_social_images( $page ) !== $choices ) {
+		throw new RuntimeException( 'Restoring the original site must restore both independent image checks.' );
+	}
 	foreach ( array( 'https://other.invalid/' . $name . '.png', substr( $upload['url'], 0, -4 ) . '-320x200.png', $previous['url'] . '?v=2' ) as $choice ) {
 		update_post_meta( $page, $og, $choice );
 		if ( get_post_meta( $page, $og, true ) !== $choice || skye_check_yoast_social_images( $page ) !== array( 'opengraph' => 'review', 'twitter' => 'current' ) ) {

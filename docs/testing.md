@@ -1,5 +1,26 @@
 # Tatsächlicher Prüfnachweis
 
+## Gemeinsame Social-Bilder auf übersetzten Seiten
+
+Am 26.12.2026 scheiterte die [Bildprüfung](../tests/yoast-social-images.php)
+ausgehend von `e8bf575` auf WordPress 7.1.4 mit Yoast SEO 28.8. Sobald ein
+[Filter](https://developer.wordpress.org/reference/hooks/home_url/) die Startseite
+unter `/fr/` ausgab, lieferte die Prüfung für beide Kanäle `review`.
+Mit der [konfigurierten Website-Adresse](yoast-analysis.md#gemeinsame-uploads-bei-mehreren-sprachen)
+blieb das fehlende PNG für Open Graph als `missing-format` erkennbar. Das
+aktuelle GIF für Twitter behielt `current`. Der Rückwechsel gelang. Fremde
+Hosts, unvollständige Adressen und der benachbarte Pfad `/wp/` ergaben `review`.
+
+Die Konfiguration wechselte nur für die Prüfung über [`pre_option_home`](https://developer.wordpress.org/reference/hooks/pre_option_option/).
+Der Test bildet den Sprachfilter in WordPress nach. Die Zuordnung von
+Übersetzungen in Polylang und projektspezifische Alt-Texte bleiben Teil der
+Projektabnahme. Auf den isolierten SQLite-Installationen bestanden mit PHP
+8.3.37 je 25 Prüfprozesse für WordPress 6.8.12 und 7.1.4 ohne Yoast. Mit
+Yoast 28.8 auf 7.1.4 bestanden zusätzlich die Bild-, Sprach- und Übersichtstests.
+Die [PHP-Vorgaben](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/)
+und die [Dokumentationsregeln](https://developer.wordpress.org/coding-standards/inline-documentation-standards/php/)
+gelten auch für die Testfilter.
+
 ## Editorcache und Yoast
 
 Am 24.12.2026 lief die [Editorprüfung](yoast-analysis.md#editor-mit-und-ohne-http-cache)
