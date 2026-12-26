@@ -94,6 +94,8 @@ body.wp-admin.skye-branding {
 	#adminmenu a.menu-top:is(:hover, :focus) .wp-menu-image::before,
 	#wpadminbar .ab-top-menu > li:is(:hover, .hover) > .ab-item::before,
 	#wpadminbar .ab-top-menu > li > .ab-item:focus::before,
+	#wpadminbar > #wp-toolbar > .ab-top-menu > li:is(:hover, .hover) > .ab-item > .ab-icon.svg-icon,
+	#wpadminbar > #wp-toolbar > .ab-top-menu > li > .ab-item:focus > .ab-icon.svg-icon,
 	#wpadminbar > #wp-toolbar > .ab-top-menu > li:is(:hover, .hover) > .ab-item .ab-icon::before,
 	#wpadminbar > #wp-toolbar > .ab-top-menu > li > .ab-item:focus .ab-icon::before,
 	#wpadminbar > #wp-toolbar > .ab-top-menu > li:is(:hover, .hover) > .ab-item .ab-label,
