@@ -1,5 +1,14 @@
 # Änderungen
 
+## 3.7.0
+
+- Der Build liest die vier Markenfarben für Login und Verwaltung aus dem kompilierten Frontend-CSS. Verwendet Dein Theme noch `--skye-source-*` aus `backend.css`, passe `branding.source` und `branding.colors` in `assets/manifest.json` gemeinsam an. Die Farbwerte müssen in `:root` als eindeutige Hexwerte vorliegen.
+- Das Mobilmenü reagiert beim Wechsel von der Desktopansicht auf den ersten Tastendruck. Beim Öffnen bleibt der Platz für das Logo in der Kopfzeile erhalten. Die Scrollsperre reserviert nur dann Platz für eine Scrollleiste, wenn diese vorher Breite beansprucht hat.
+- Ändert ein WordPress-Filter die angeforderte CSS-Datei, ihre Version oder die Bedingungen für die Ausgabe, behält Skye den gefilterten Link bei. Das gilt für Critical CSS und die optionale Inline-Ausgabe.
+- Der Release-Export bricht ab, wenn das gespeicherte Asset-Manifest vom Ergebnis desselben Builds abweicht. So fällt auch eine veraltete Farbpalette bei gültigen Dateiprüfsummen auf.
+- Die Yoast-Prüfung erkennt gemeinsame Uploads auch dann, wenn die öffentliche Startseitenadresse ein Sprachverzeichnis enthält. Die Crawlerprüfung meldet widersprüchliche Indexierungsregeln und vergleicht Rohtext und redaktionellen Text getrennt.
+- Die Testinstallation verwendet standardmässig WordPress 7.2. Die Mindestversion bleibt 6.8.12 und wird weiterhin separat geprüft.
+
 ## 3.6.3
 
 - Der neue Test mit Polylang 3.9.3 zeigt, wann sich das Vorladen von Taxonomiebeziehungen lohnt. Er vergleicht die SQL-Abfragen, die Reihenfolge der übersetzten Seiten und die Menüausgabe auf Englisch und Französisch. Skye aktiviert das Vorladen nur im Test.
